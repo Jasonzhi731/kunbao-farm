@@ -98,11 +98,13 @@
 
   // ---------- Sprite Sheet 設定與索引查找 ----------
   const SHEETS = {
-    crop: { file: 'assets/crops.png', cols: 16, cw: 48, ch: 48, sw: 768, sh: 528 },
-    animal: { file: 'assets/animals.png', cols: 10, cw: 48, ch: 48, sw: 480, sh: 288 },
+    crop: { file: 'assets/crops.webp', cols: 16, cw: 128, ch: 128, sw: 2048, sh: 1408 },
+    animal: { file: 'assets/animals.webp', cols: 10, cw: 128, ch: 128, sw: 1280, sh: 768 },
+    pond: { file: 'assets/pond_fish.webp', cols: 3, cw: 128, ch: 96, sw: 384, sh: 288 },
     fish: { file: 'assets/fish.png', cols: 10, cw: 64, ch: 48, sw: 640, sh: 336 },
     dish: { file: 'assets/dishes.png', cols: 8, cw: 48, ch: 48, sw: 384, sh: 240 }
   };
+  const POND_DEPTHS = [2, 5, 10, 20, 30, 40, 50, 100, 200];
 
   let maps = null;
   function getMaps() {
@@ -470,7 +472,7 @@
         `<g class="bobber"><circle cx="132" cy="96" r="8.5" fill="#fff" stroke="${OUT}" stroke-width="1.5"/><path d="M123.5 96a8.5 8.5 0 0 1 17 0Z" fill="#e03c2f" stroke="${OUT}" stroke-width="1.2"/></g>` +
         `<ellipse cx="132" cy="109" rx="22" ry="5" fill="none" stroke="#bfe6ff" stroke-width="2" opacity=".7"/>` +
         (isRipe
-          ? svgSprite('fish', idx, 86, 86, 60, 45, 'crop-sprite') + `<text x="165" y="64" font-size="18" class="sparkle">✨</text>`
+          ? svgSprite('pond', Math.max(0, POND_DEPTHS.indexOf(depth)), 86, 84, 66, 50, 'crop-sprite') + `<text x="165" y="64" font-size="18" class="sparkle">✨</text>`
           : `<ellipse cx="${fishX}" cy="${fishY}" rx="12" ry="5" fill="#133d63" opacity="${0.25 + 0.35 * g}"/>`) +
         `</svg>`;
     }
