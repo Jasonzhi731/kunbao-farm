@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-sky="day">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,37 +9,90 @@
 <meta property="og:title" content="睏寶農場速查">
 <meta property="og:description" content="農作物、動物、魚塘速查，澆水與收成計時器">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f9a34'/%3E%3Cpath d='M16 27V14M16 18C10 18 7 14 7 9c6 0 9 3 9 9Zm0-3c0-5 3-8 9-8 0 5-3 8-9 8Z' fill='%23fff' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 
 <header class="scene">
-  <svg class="land" viewBox="0 0 1440 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+  <svg class="land" viewBox="0 0 1440 320" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
     <defs>
       <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
       <linearGradient id="g-hill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--hill)"/><stop offset="1" stop-color="var(--hill2)"/></linearGradient>
       <linearGradient id="g-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--grass)"/><stop offset="1" stop-color="var(--grass2)"/></linearGradient>
     </defs>
-    <rect width="1440" height="300" fill="url(#g-sky)"/>
-    <circle cx="1362" cy="66" r="34" fill="var(--sun)"/>
-    <g class="clouds" fill="var(--cloud)"><path d="M735 92c2-20 30-26 42-11 10-16 40-13 44 7 17-3 25 18 9 24h-96c-16-3-14-20 1-20Z"/><path d="M985 74c2-15 23-20 32-8 8-12 30-10 33 5 13-2 19 14 7 18h-73c-12-2-11-15 1-15Z"/></g>
-    <path d="M560 236c130-92 250-104 380-52 120-66 270-70 500 16v100H560Z" fill="var(--far)"/>
-    <path d="M0 250c220-54 470-70 760-22 250-50 470-46 680 2v70H0Z" fill="url(#g-hill)"/>
-    <g>
-      <path d="M1128 212v-62l46-34 46 34v62Z" fill="#c8362a"/><path d="M1174 116l46 34v62h-46Z" fill="#a82a20"/>
-      <path d="M1120 153l54-41 54 41-6 7-48-36-48 36Z" fill="var(--roof)"/>
-      <path d="M1158 212v-36h32v36Z" fill="#7d1f18"/><path d="M1158 176l32 36m0-36-32 36" stroke="#f3d9c9" stroke-width="3"/><path d="M1158 176h32v36h-32Z" fill="none" stroke="#f3d9c9" stroke-width="3"/>
-      <circle cx="1174" cy="152" r="8" fill="#f3d9c9"/>
-      <path d="M1232 212v-84c0-22 34-22 34 0v84Z" fill="var(--silo)"/><path d="M1249 212v-100c11 0 17 6 17 16v84Z" fill="var(--silo2)"/>
+    <rect width="1440" height="320" fill="url(#g-sky)"/>
+    <g class="stars" fill="#fff">
+      <circle cx="160" cy="48" r="2"/><circle cx="290" cy="86" r="1.5"/><circle cx="460" cy="42" r="2.2"/><circle cx="620" cy="70" r="1.6"/>
+      <circle cx="810" cy="38" r="2"/><circle cx="940" cy="64" r="1.4"/><circle cx="1090" cy="44" r="2.1"/><circle cx="1230" cy="82" r="1.6"/><circle cx="1320" cy="36" r="1.8"/>
     </g>
-    <path d="M0 268c300-46 620-62 980-58 190 2 330 8 460 20v70H0Z" fill="url(#g-grass)"/>
-    <g stroke="var(--soil)" stroke-linecap="round" fill="none"><path d="M850 300c60-32 120-54 190-74" stroke-width="15"/><path d="M960 300c50-32 96-54 150-76" stroke-width="15"/><path d="M1070 300c40-32 74-54 116-76" stroke-width="15"/><path d="M1184 300c24-30 46-52 74-74" stroke-width="15"/><path d="M1298 300c10-28 20-48 34-70" stroke-width="14"/></g>
+    <g class="sun">
+      <circle cx="1386" cy="54" r="46" fill="var(--sun)" opacity=".22"/>
+      <circle cx="1386" cy="54" r="28" fill="var(--sun)"/>
+    </g>
+    <g class="moon">
+      <circle cx="1386" cy="54" r="22" fill="#fff3b8"/>
+      <circle cx="1396" cy="48" r="19" fill="var(--sky)"/>
+    </g>
+    <g class="clouds" fill="var(--cloud)">
+      <path d="M715 96c2-20 30-26 42-11 10-16 40-13 44 7 17-3 25 18 9 24h-96c-16-3-14-20 1-20Z"/>
+      <path d="M985 74c2-15 23-20 32-8 8-12 30-10 33 5 13-2 19 14 7 18h-73c-12-2-11-15 1-15Z"/>
+      <path d="M470 72c2-14 21-18 29-7 7-11 27-9 30 5 12-2 17 12 6 16h-66c-11-2-10-14 1-14Z" opacity=".75"/>
+    </g>
+    <path d="M520 252c140-96 270-108 400-54 130-68 280-72 520 16v106H520Z" fill="var(--far)"/>
+    <path d="M0 266c220-54 470-70 760-22 250-50 470-46 680 2v74H0Z" fill="url(#g-hill)"/>
+    <!-- 穀倉與風車 -->
+    <g transform="translate(0 16)">
+      <!-- 小風車 -->
+      <path d="M1066 214l10-64h14l10 64Z" fill="#e8dfd3" stroke="#5b3a2a" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M1073 150l10-12 10 12Z" fill="#c8362a" stroke="#5b3a2a" stroke-width="2.5" stroke-linejoin="round"/>
+      <g class="windmill-blades" style="transform-origin:1083px 148px">
+        <path d="M1083 148l-6-32h12Z M1083 148l32-6v12Z M1083 148l6 32h-12Z M1083 148l-32 6v-12Z" fill="#fff7ea" stroke="#5b3a2a" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="1083" cy="148" r="4.5" fill="#cf2e20" stroke="#5b3a2a" stroke-width="2"/>
+      </g>
+      <!-- 紅穀倉 -->
+      <path d="M1128 212v-62l46-34 46 34v62Z" fill="#d94436" stroke="#5b3a2a" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M1174 116l46 34v62h-46Z" fill="#b83227"/>
+      <path d="M1120 153l54-41 54 41-6 8-48-37-48 37Z" fill="var(--roof)" stroke="#3d261a" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M1158 212v-36h32v36Z" fill="#7d1f18"/>
+      <path d="M1158 176l32 36m0-36-32 36" stroke="#f7e3d4" stroke-width="2.8"/>
+      <path d="M1158 176h32v36h-32Z" fill="none" stroke="#f7e3d4" stroke-width="2.8"/>
+      <circle class="barn-glow" cx="1174" cy="150" r="9" fill="#ffe28a" stroke="#5b3a2a" stroke-width="2"/>
+      <!-- 筒倉 -->
+      <path d="M1234 212v-82c0-22 34-22 34 0v82Z" fill="var(--silo)" stroke="#5b3a2a" stroke-width="2.2"/>
+      <path d="M1251 212v-98c11 0 17 6 17 16v82Z" fill="var(--silo2)"/>
+    </g>
+    <!-- 木柵欄 -->
+    <g stroke="#fff8ec" stroke-width="3.5" stroke-linecap="round" opacity=".88">
+      <path d="M840 248h180M840 258h180M860 238v28M900 238v28M940 238v28M980 238v28M1015 238v28"/>
+    </g>
+    <path d="M0 282c300-44 620-60 980-56 190 2 330 8 460 20v74H0Z" fill="url(#g-grass)"/>
+    <g stroke="var(--soil)" stroke-linecap="round" fill="none">
+      <path d="M850 320c60-34 120-58 190-78" stroke-width="16"/>
+      <path d="M960 320c50-34 96-58 150-80" stroke-width="16"/>
+      <path d="M1070 320c40-34 74-58 116-80" stroke-width="16"/>
+      <path d="M1184 320c24-32 46-54 74-76" stroke-width="16"/>
+      <path d="M1298 320c10-30 20-50 34-72" stroke-width="15"/>
+    </g>
     <g id="sprouts"></g>
+    <g class="fireflies" fill="#ffe878">
+      <circle cx="880" cy="210" r="2.6"/><circle cx="960" cy="196" r="2.2"/><circle cx="1040" cy="222" r="2.8"/><circle cx="1290" cy="204" r="2.4"/>
+    </g>
   </svg>
   <div class="wrap top">
-    <h1>睏寶農場速查</h1>
-    <p>跑跑卡丁車 RUSH+<span> 農作物、動物、魚塘資料與澆水計時</span></p>
+    <div class="top-bar">
+      <div class="brand">
+        <h1>睏寶農場速查</h1>
+        <p>跑跑卡丁車 RUSH+<span> 農作物、動物、魚塘圖鑑與澆水計時</span></p>
+      </div>
+      <div class="sky-switch" role="group" aria-label="天色主題">
+        <button type="button" data-sky-pick="auto" aria-pressed="true" title="依目前時間自動變換天色">自動</button>
+        <button type="button" data-sky-pick="dawn" aria-pressed="false" title="清晨微光">🌅 清晨</button>
+        <button type="button" data-sky-pick="day" aria-pressed="false" title="晴朗白天">☀️ 白天</button>
+        <button type="button" data-sky-pick="dusk" aria-pressed="false" title="暖橘黃昏">🌇 黃昏</button>
+        <button type="button" data-sky-pick="night" aria-pressed="false" title="星光夜晚">🌙 夜晚</button>
+      </div>
+    </div>
     <div class="find">
       <label class="sr" for="q">搜尋名稱或等級</label>
       <input id="q" type="search" placeholder="查名稱或等級，例如 生薑、鵝蛋、35" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits">
@@ -81,6 +134,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
 <script src="timer.js"></script>
+<script src="art.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
