@@ -12,12 +12,12 @@ const doubt = k => DOUBT[k] ? '<span class="doubt" title="原表疑似筆誤">�
 
 // ---------- 資料 ----------
 const grown = (o) => { const s = T.spec(o.cyc), h = s.fullCycle / HOUR; return Object.assign(o, { total: o.qty * o.price, s, xph: o.exp / h, cph: o.qty * o.price / h }); };
-const CROPS = D.crops.map(([lv, name, cyc, buy, exp, qty, price, alias]) => grown({ id: `c${lv}-${name}`, kind: 'crop', lv, name, cyc, buy, exp, qty, price, alias }));
-const ANIMALS = D.animals.map(([lv, tame, name, product, cyc, buy, exp, qty, price, alias]) => grown({ id: `a${lv}`, kind: 'animal', lv, tame, name, product, cyc, buy, exp, qty, price, alias }));
-const FISH = D.fish.map(([lv, depth, name, rare, size, p]) => ({ id: `f${depth}-${name}`, kind: 'fish', lv, depth, name, rare, size, p }));
+const CROPS = D.crops.map(([lv, name, cyc, buy, exp, qty, price, alias], idx) => grown({ id: `c${lv}-${name}`, idx, kind: 'crop', lv, name, cyc, buy, exp, qty, price, alias }));
+const ANIMALS = D.animals.map(([lv, tame, name, product, cyc, buy, exp, qty, price, alias], idx) => grown({ id: `a${lv}`, idx, kind: 'animal', lv, tame, name, product, cyc, buy, exp, qty, price, alias }));
+const FISH = D.fish.map(([lv, depth, name, rare, size, p], idx) => ({ id: `f${depth}-${name}`, idx, kind: 'fish', lv, depth, name, rare, size, p }));
 const BAITS = D.baits.map(([depth, lv, name, h, n, buy, exp]) => ({ id: `b${depth}-${h}-${name}`, kind: 'bait', lv, depth, name, h, n, buy, exp, total: exp * n, xph: exp * n / h, key: `bait|${depth}|${h}|${name}` }));
 const HOUSE = D.house.map(r => ({ lv: r[0], exp: r[1], coin: r[2], land: r[3], landCoin: r[4], landExp: r[5], tame: r[6], pen: r[7], cond: r[8], penCoin: r[9], penExp: r[10], pond: r[11], pondCoin: r[12], pondExp: r[13], stall: r[14], stallExp: r[15], sea: r[16], seaExp: r[17], up: r[18], sum: r[2] + r[4] + r[9] + r[12] + 2 * r[14] + r[16] }));
-const DISHES = D.dishes.map(([name, cost, exp, rexp, coin]) => ({ id: `d${name}`, kind: 'dish', name, cost, exp, rexp, coin }));
+const DISHES = D.dishes.map(([name, cost, exp, rexp, coin], idx) => ({ id: `d${name}`, idx, kind: 'dish', name, cost, exp, rexp, coin }));
 const MAXLV = HOUSE.length, DEPTHS = [...new Set(FISH.map(f => f.depth))];
 const byId = Object.fromEntries([...CROPS, ...ANIMALS, ...BAITS].map(x => [x.id, x]));
 const WORD = { crop: '澆水', animal: '餵食', bait: '' }, OUT = { crop: '水分用完', animal: '飼料吃完', bait: '' };
@@ -227,7 +227,7 @@ function tick() {
     const gKey = `${st.idx}-${Math.floor(f.grow * 24)}-${Math.floor(f.wet * 8)}-${f.ph}`;
     if (gKey !== el.dataset.g) {
       el.dataset.g = gKey;
-      el.querySelector('.plot-art svg').outerHTML = A.scene(x, f.grow, f.wet, f.ph);
+      el.querySelector('.plot-art > svg').outerHTML = A.scene(x, f.grow, f.wet, f.ph);
       el.querySelector('[data-stage]').textContent = `${st.icon} ${st.name}`;
     }
     el.querySelector('[data-cd]').textContent = f.cd;
@@ -400,7 +400,7 @@ function unlocks(lv) {
 function drawRestaurant() {
   const lv = level(), best = k => Math.max(...DISHES.map(d => d[k] || 0)), m = { exp: best('exp'), rexp: best('rexp'), coin: best('coin') }, v = (x, k) => x[k] == null ? '未提供' : x[k] === m[k] ? `<b>${n0(x[k])}</b>` : n0(x[k]);
   id('v-restaurant').innerHTML = `<div class="wrap stack"><h2>餐廳菜單</h2><p class="lead">國際服數據，順序照原表。高價菜需要更快的廚師，員工速度跟不上時，低價菜的收益可能更高。</p>
-    <div class="table-card"><table><thead><tr><th class="l" scope="col"><span>菜名</span></th><th scope="col"><span>備菜/時</span></th><th scope="col"><span>農場經驗</span></th><th scope="col"><span>餐廳經驗</span></th><th scope="col"><span>農場幣</span></th></tr></thead><tbody>${DISHES.map(d => `<tr data-row="${esc(d.id)}"><td class="l nm"><b>${esc(d.name)}</b></td><td>${d.cost == null ? '未提供' : n0(d.cost)}</td><td class="xp">${v(d, 'exp')}</td><td>${v(d, 'rexp')}</td><td class="coin">${v(d, 'coin')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="table-card"><table><thead><tr><th class="l" scope="col"><span>菜名</span></th><th scope="col"><span>備菜/時</span></th><th scope="col"><span>農場經驗</span></th><th scope="col"><span>餐廳經驗</span></th><th scope="col"><span>農場幣</span></th></tr></thead><tbody>${DISHES.map(d => `<tr data-row="${esc(d.id)}"><td class="l nm"><div class="nm-wrap">${A.icon(d)}<b>${esc(d.name)}</b></div></td><td>${d.cost == null ? '未提供' : n0(d.cost)}</td><td class="xp">${v(d, 'exp')}</td><td>${v(d, 'rexp')}</td><td class="coin">${v(d, 'coin')}</td></tr>`).join('')}</tbody></table></div>
     <h2 style="margin-top:42px">餐廳等級</h2><div class="table-card scroll"><table><thead><tr>${['餐廳', '主屋', '升級經驗', '升級農場幣', '獲得農場經驗', '菜單欄', '餐桌', '爐具', '廚師', '服務員', '備註'].map((t, i) => `<th scope="col" class="${i ? (i === 10 ? 'l' : '') : 'l name'}"><span>${t}</span></th>`).join('')}</tr></thead><tbody>${D.restaurant.map(r => `<tr${r[0] > lv ? ' class="locked"' : ''}><td class="l name">${r[1]}</td><td>${r[0]}</td>${r.slice(2, 5).map(x => `<td>${x === 0 ? '' : big(x)}</td>`).join('')}${r.slice(5, 10).map(x => `<td>${x}</td>`).join('')}<td class="l">${esc(r[10])}${DOUBT['restaurant|' + r[1]] ? `${doubt('restaurant|' + r[1])} ${esc(DOUBT['restaurant|' + r[1]])}` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function drawAquarium() {
