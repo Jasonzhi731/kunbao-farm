@@ -156,12 +156,24 @@ function schedule(t, p, ph, now) {
   if (ph === 'dry') return past + step('now', w, `${clock(t.at + t.w)} 已經${k === 'crop' ? '乾枯' : '斷糧'}，之後是推估`, '現在') + rest;
   return past + (ph === 'water' && redo ? step('now', w, `最晚 ${clock(p.waters[0].latest)}，再晚就${k === 'crop' ? '乾枯' : '斷糧'}`, '現在') : '') + rest;
 }
-function harvest(t, p, ph, now) {
-  const name = t.kind === 'bait' ? '可收魚時間' : '可採收時間', w = WORD[t.kind], rows = (l, v, l2, v2) => `<dt>${l}</dt><dd>${v}</dd>` + (l2 ? `<dt>${l2}</dt><dd class="sub">${v2}</dd>` : '');
-  if (ph === 'ripe') return rows(name, clock(t.at + t.r), t.kind === 'bait' ? '已經可收' : '已經成熟', T.duration(now - t.at - t.r));
-  if (ph === 'final') return rows(name, `${w}後馬上收`, p.natural ? `不${w}的話` : '', p.natural && clock(p.natural));
-  const redo = redoOf(t, ph, now), q = redo ? planOf(redo) : p;
-  return rows(ph === 'dry' ? `${w}後可採收` : q.waters.length || ph === 'water' ? '最快可採收' : name, (ph === 'dry' ? '約 ' : '') + clock(q.fast), nextAt(t, p, ph) === q.fast ? '' : '還要', T.duration(q.fast - now));
+const pair = (l, v, c = '') => `<dt>${l}</dt><dd${c && ` class="${c}"`}>${v}</dd>`;
+// 超過一天也寫成小時，方便和遊戲畫面、「校正」欄位對照
+const hours = ms => { const m = Math.round(ms / MIN); return ms < DAY ? T.duration(ms) : `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ''}`; };
+// 還要多久：只看目前剩下的成長時間，不計之後澆水的加速（和遊戲畫面上的倒數一致）
+function mature(t, p, ph, now) {
+  const w = WORD[t.kind], at = t.at + t.r;
+  if (t.kind === 'bait') return pair('可收魚時間', clock(ph === 'plant' ? now + t.r : at)) + (ph === 'ripe' ? pair('已經可收', T.duration(now - at), 'sub') : '');
+  if (ph === 'ripe') return pair('成熟時間', clock(at)) + pair('已經成熟', T.duration(now - at), 'sub');
+  if (ph === 'dry') return pair('還要多久', `約 ${hours(T.live(t, now).r)}`) + pair(`不${w}成熟時間`, '已經停止生長', 'sub');
+  const idle = /wait|plant/.test(ph);
+  return pair(idle ? `${t.kind === 'crop' ? '種下' : '放養'}後還要` : '還要多久', hours(idle ? t.r : T.live(t, now).r)) + pair(`不${w}成熟時間`, clock(ph === 'plant' ? now + t.r : at), 'sub');
+}
+// 最快可採收：照時刻表做的結果，放在時刻表下面；已成熟或不必再澆水時和上面相同，就不重複
+function fastest(t, p, ph, now) {
+  if (t.kind === 'bait' || ph === 'ripe' || (ph === 'ok' && !p.waters.length && !p.final)) return '';
+  const w = WORD[t.kind]; if (ph === 'final') return pair('最快可採收', `${w}後馬上收`);
+  const redo = redoOf(t, ph, now), at = clock((redo ? planOf(redo) : p).fast);
+  return ph === 'dry' ? pair(`${w}後最快可採收`, `約 ${at}`) : pair('最快可採收', at);
 }
 let editing = null;
 function face(t, now) {
@@ -178,8 +190,9 @@ function card(t) {
   return `<article class="plot ${f.ph}" data-id="${t.id}" data-ph="${f.ph}" data-g="${Math.floor(f.grow * 12)}-${Math.floor(f.wet * 6)}">${art(t.kind, f.grow, f.wet)}<div class="in">
     <h3>${esc(x.name)}<small>${esc(t.label || cyc(t.cyc))}</small></h3>` + (edit ? `<div class="two">${hm('r', f.v.r, '多久後成熟')}${hm('w', f.v.w, t.kind === 'crop' ? '水分維持' : '飼料維持')}</div><div id="e-err"></div><div class="btns"><button class="go" data-do="fix">套用</button><button data-do="cancel">取消</button></div>`
     : `<div class="big" data-cd>${f.cd}</div><p class="say">${SAY[f.ph](t, f.p)}</p>${urgent ? main : ''}
-    <dl class="harvest">${harvest(t, f.p, f.ph, now)}</dl>
+    <dl class="harvest mature">${mature(t, f.p, f.ph, now)}</dl>
     <ol class="steps">${schedule(t, f.p, f.ph, now)}</ol>
+    <dl class="harvest fastest">${fastest(t, f.p, f.ph, now)}</dl>
     <div class="meter"><span>成長</span><i style="--v:${f.grow * 100};--c:#4f9a34" data-mg></i>${t.plain ? '' : `<span>${t.kind === 'crop' ? '水分' : '飼料'}</span><i style="--v:${f.wet * 100};--c:${t.kind === 'crop' ? 'var(--waterbg)' : '#e8a800'}" data-mw></i>`}</div>
     <div class="btns">${urgent ? '' : main}
       ${/wait|plant|ripe/.test(f.ph) || t.plain ? '' : '<button data-do="edit">校正</button>'}<button data-do="drop"${/wait|plant|ripe/.test(f.ph) || t.plain ? ' class="wide"' : ''}>${f.ph === 'ripe' ? (t.kind === 'bait' ? '收魚，移除' : '收成，移除') : '移除'}</button></div>`) + `</div></article>`;
@@ -204,7 +217,7 @@ function tick() {
     if (f.ph !== el.dataset.ph || (b && b.disabled && now >= +b.dataset.ready)) { redraw = true; continue; }
     if (`${Math.floor(f.grow * 12)}-${Math.floor(f.wet * 6)}` !== el.dataset.g) { el.dataset.g = `${Math.floor(f.grow * 12)}-${Math.floor(f.wet * 6)}`; el.querySelector('svg').outerHTML = art(t.kind, f.grow, f.wet); }
     el.querySelector('[data-cd]').textContent = f.cd;
-    for (const [q, h] of [['.harvest', harvest(t, f.p, f.ph, now)], ['.steps', schedule(t, f.p, f.ph, now)]]) { const box = el.querySelector(q); if (box.last !== h) box.innerHTML = box.last = h; }
+    for (const [q, h] of [['.mature', mature(t, f.p, f.ph, now)], ['.steps', schedule(t, f.p, f.ph, now)], ['.fastest', fastest(t, f.p, f.ph, now)]]) { const box = el.querySelector(q); if (box.last !== h) box.innerHTML = box.last = h; }
     el.querySelector('[data-mg]').style.setProperty('--v', f.grow * 100); const mw = el.querySelector('[data-mw]'); if (mw) mw.style.setProperty('--v', f.wet * 100);
   }
   if (redraw && !editing) drawPlots();
