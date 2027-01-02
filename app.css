@@ -79,8 +79,8 @@ input,select{height:44px;min-height:44px;border:1.5px solid var(--line);backgrou
 .plot .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}.plot .btns .wide{grid-column:1/-1}.plot .btns button{padding-inline:6px;font-size:15px}
 .meter{display:grid;grid-template-columns:3em minmax(0,1fr);gap:4px 8px;align-items:center;font-size:14px;color:var(--soft)}
 .meter i{height:10px;border-radius:9px;background:var(--pale);overflow:hidden;display:block}.meter i::before{content:"";display:block;height:100%;width:calc(var(--v)*1%);background:var(--c);border-radius:9px}
-.plot.water,.plot.final{box-shadow:0 0 0 5px var(--waterbg)}.plot.dry{box-shadow:0 0 0 5px var(--btn)}.plot.ripe,.plot.plant{box-shadow:0 0 0 5px #ffd23f}
-.plot.water .big,.plot.final .big{color:var(--water)}.plot.dry .big{color:var(--red)}
+.plot.water,.plot.final,.plot.dry{box-shadow:0 0 0 5px var(--waterbg)}.plot.ripe,.plot.plant{box-shadow:0 0 0 5px #ffd23f}
+.plot.water .big,.plot.final .big,.plot.dry .big{color:var(--water)}
 .empty{grid-column:1/-1;background:var(--card);border-radius:18px;overflow:hidden;text-align:center;padding-bottom:22px}
 .empty svg{width:100%;height:clamp(150px,22vw,250px);display:block;background:var(--sky2);margin-bottom:16px}.empty p{max-width:30em;margin:8px auto 0;padding-inline:16px;color:var(--soft)}
 .beds{color:light-dark(#1d3510,#dcebd0);font-size:15px;margin-top:14px;max-width:46em}
@@ -130,4 +130,4 @@ footer{background:light-dark(#2f6b24,#16301a);color:#fff;padding-block:26px 34px
   .scroll .name{position:sticky;left:0;background:var(--card);z-index:1}
   #plots{grid-template-columns:minmax(0,1fr)}.acts{width:100%}.acts button{flex:1 1 auto;padding-inline:8px}
 }
-@media(prefers-reduced-motion:no-preference){.plot.water .drop,.plot.final .drop{animation:fall 1.4s ease-in infinite}@keyframes fall{from{transform:translateY(-16px);opacity:0}40%{opacity:1}to{transform:translateY(18px);opacity:0}}}
+@media(prefers-reduced-motion:no-preference){.plot.water .drop,.plot.final .drop,.plot.dry .drop{animation:fall 1.4s ease-in infinite}@keyframes fall{from{transform:translateY(-16px);opacity:0}40%{opacity:1}to{transform:translateY(18px);opacity:0}}}

@@ -21,7 +21,7 @@ const HOUSE = D.house.map(r => ({ lv: r[0], exp: r[1], coin: r[2], land: r[3], l
 const DISHES = D.dishes.map(([name, cost, exp, rexp, coin]) => ({ id: `d${name}`, kind: 'dish', name, cost, exp, rexp, coin }));
 const MAXLV = HOUSE.length, DEPTHS = [...new Set(FISH.map(f => f.depth))];
 const byId = Object.fromEntries([...CROPS, ...ANIMALS, ...BAITS].map(x => [x.id, x]));
-const WORD = { crop: '澆水', animal: '餵食', bait: '' };
+const WORD = { crop: '澆水', animal: '餵食', bait: '' }, OUT = { crop: '水分用完', animal: '飼料吃完', bait: '' };
 
 // ---------- 狀態（只存在這台裝置） ----------
 const KEY = 'kunbao-farm-v1';
@@ -84,7 +84,7 @@ function drawPlanner() {
     ${P.mode === 'mid' ? `<div class="two">${hm('rh', 'rm', '多久後成熟')}${hm('wh', 'wm', P.kind === 'crop' ? '水分還能維持' : '飼料還能維持')}</div>` : ''}
     ${P.mode === 'by' ? `<div class="row"><label for="p-by">想在什麼時候收成</label><input id="p-by" data-p="by" type="datetime-local" value="${esc(P.by)}"></div>` : ''}
     <div class="${P.kind === 'bait' ? 'row' : 'two'}"><div class="row"><label for="p-label">備註（可不填）</label><input id="p-label" data-p="label" maxlength="20" value="${esc(P.label)}" placeholder="例如 左邊 6 塊"></div>
-    ${P.kind === 'bait' ? '' : `<div class="row"><label for="p-buf">提早提醒</label><select id="p-buf">${[0, 3, 5, 10, 20, 30].map(m => `<option value="${m}"${m === S.buf ? ' selected' : ''}>${m ? `乾枯前 ${m} 分鐘` : '剛好乾枯時'}</option>`).join('')}</select></div>`}</div>
+    ${P.kind === 'bait' ? '' : `<div class="row"><label for="p-buf">${OUT[P.kind]}前提醒</label><select id="p-buf">${[0, 3, 5, 10, 20, 30].map(m => `<option value="${m}"${m === S.buf ? ' selected' : ''}>${m ? `提早 ${m} 分鐘` : '剛好用完時'}</option>`).join('')}</select></div>`}</div>
     <div id="preview"></div><button class="go" id="start">${P.mode === 'by' ? '排入計時' : '開始計時'}</button>`;
   drawPreview();
 }
@@ -93,7 +93,7 @@ function planned() {
   const P = S.plan, x = byId[P.item], now = Date.now();
   if (P.mode === 'mid') {
     const s = x.s, r = num(P.rh) * HOUR + num(P.rm) * MIN, w = num(P.wh) * HOUR + num(P.wm) * MIN;
-    if (!r) return { hint: `點開${P.kind === 'crop' ? '作物的水分條' : '動物的飼料條'}，把畫面上的兩個剩餘時間填進來。` };
+    if (!r) return { hint: `點開${P.kind === 'crop' ? '作物的水分條' : '動物的飼料條'}，把畫面上的兩個剩餘時間填進來。${P.kind === 'crop' ? '水分' : '飼料'}用完了就填 0。` };
     if (r > s.cyc) return { err: `${x.name}的週期是 ${cyc(x.cyc)}，剩餘時間不會超過它。` };
     if (w > s.hold + MIN) return { err: `${cyc(x.cyc)}週期最多維持 ${T.duration(s.hold)}，請再確認。` };
     return { t: { at: now, cyc: x.cyc, r, w: Math.min(w, s.hold) } };
@@ -108,10 +108,12 @@ function planned() {
 }
 const step = (cls, text, small, time) => `<li${cls && ` class="${cls}"`}><span>${text}</span><b>${time}</b>${small && `<small>${small}</small>`}</li>`;
 const SEED = { crop: '種下並馬上澆第一次水', animal: '放養並馬上餵第一次', bait: '放下魚餌' };
+// 水分用完還是會長，只是加速不再累積，所以寫「延後收成」而不是期限
+const runsOut = (kind, at) => at <= Date.now() ? `${OUT[kind]}了，現在${WORD[kind]}就能加速` : `${clock(at)} ${OUT[kind]}，再晚會延後收成`;
 function steps(kind, p) {
   const w = WORD[kind], li = [];
-  for (const q of p.waters) li.push(step('', w, `最晚 ${clock(q.latest)}，再晚就${kind === 'crop' ? '乾枯' : '斷糧'}`, clock(q.at)));
-  if (p.final) li.push(step('', `最後一次${w}，馬上收成`, p.final.optional ? `不做也行，${clock(p.natural)} 成熟` : '', clock(p.final.at)));
+  for (const q of p.waters) li.push(step('', w, runsOut(kind, q.latest), clock(q.at)));
+  if (p.final) li.push(step('', `最後一次${w}，馬上收成`, `不做也行，${clock(p.natural)} 成熟`, clock(p.final.at)));
   else li.push(step('end', kind === 'bait' ? '收魚' : '自然成熟，收成', '', clock(p.fast)));
   return li.join('');
 }
@@ -132,13 +134,13 @@ const SAY = {
   wait: t => `距離${t.kind === 'crop' ? '種下' : '放養'}時間`,
   plant: t => t.kind === 'crop' ? '種下並澆第一次水，再按下面的按鈕' : '放養並餵第一次，再按下面的按鈕',
   ok: (t, p) => p.waters.length ? `距離下次${WORD[t.kind]}` : p.final ? `距離最後一次${WORD[t.kind]}` : t.kind === 'bait' ? '距離收魚' : `不用再${WORD[t.kind]}，等成熟就好`,
-  water: (t, p) => `現在${WORD[t.kind]}，最晚 <b>${clock(p.waters[0].latest)}</b>`,
+  water: (t, p) => `可以${WORD[t.kind]}了，<b>${clock(p.waters[0].latest)}</b> ${OUT[t.kind]}`,
   final: t => `現在${WORD[t.kind]}就能馬上收成`,
-  dry: t => `${t.kind === 'crop' ? '已經乾枯' : '已經斷糧'}，${WORD[t.kind]}後請用「校正」填入畫面上的時間`,
+  dry: t => `${OUT[t.kind]}了，照樣會長；現在${WORD[t.kind]}可加速`,
   ripe: t => t.kind === 'bait' ? '可以收魚了' : '成熟了，快去收成',
 };
 const nextAt = (t, p, ph) => ph === 'wait' ? t.at : ph === 'water' ? p.waters[0].latest : ph === 'ok' ? (p.waters[0] || p.final || { at: p.fast }).at : null;
-// 已經該澆水（或乾枯、該種下）時，以「現在就去做」重新推算之後的時刻；其他情況回傳 null
+// 已經該澆水（或水分用完、該種下）時，以「現在就去做」重新推算之後的時刻；其他情況回傳 null
 const redoOf = (t, ph, now) => ph === 'plant' ? stateOf(byId[t.item], now) : /water|dry/.test(ph) ? T.water(t, now) : null;
 // 做過的事：[['seed', 時刻], ['water', 時刻]…]。還沒澆過水的田地沒有紀錄，從狀態就看得出是剛種下
 function logOf(t) {
@@ -153,8 +155,9 @@ function schedule(t, p, ph, now) {
   const L = logOf(t), seed = L.find(x => x[0] === 'seed'), done = L.filter(x => x[0] === 'water');
   const past = (seed ? step('seed done', SEED[k], '', clock(seed[1])) : '') + (done.length ? step('done', `已${w} ${done.length} 次`, '', (done.length > 1 ? '最近 ' : '') + clock(done[done.length - 1][1])) : '');
   if (ph === 'ripe') return past + step('end now', k === 'bait' ? '可以收魚' : '成熟，可以收成', '', clock(t.at + t.r));
-  if (ph === 'dry') return past + step('now', w, `${clock(t.at + t.w)} 已經${k === 'crop' ? '乾枯' : '斷糧'}，之後是推估`, '現在') + rest;
-  return past + (ph === 'water' && redo ? step('now', w, `最晚 ${clock(p.waters[0].latest)}，再晚就${k === 'crop' ? '乾枯' : '斷糧'}`, '現在') : '') + rest;
+  if (ph === 'final') return past + step('now', `最後一次${w}，馬上收成`, `不做也行，${clock(t.at + t.r)} 成熟`, '現在');
+  if (ph === 'dry') return past + step('now', w, `${OUT[k].slice(0, 2)} ${clock(t.at + t.w)} 就${OUT[k].slice(2)}了，越晚${w}越晚收成`, '現在') + rest;
+  return past + (ph === 'water' && redo ? step('now', w, runsOut(k, p.waters[0].latest), '現在') : '') + rest;
 }
 const pair = (l, v, c = '') => `<dt>${l}</dt><dd${c && ` class="${c}"`}>${v}</dd>`;
 // 超過一天也寫成小時，方便和遊戲畫面、「校正」欄位對照
@@ -164,7 +167,6 @@ function mature(t, p, ph, now) {
   const w = WORD[t.kind], at = t.at + t.r;
   if (t.kind === 'bait') return pair('可收魚時間', clock(ph === 'plant' ? now + t.r : at)) + (ph === 'ripe' ? pair('已經可收', T.duration(now - at), 'sub') : '');
   if (ph === 'ripe') return pair('成熟時間', clock(at)) + pair('已經成熟', T.duration(now - at), 'sub');
-  if (ph === 'dry') return pair('還要多久', `約 ${hours(T.live(t, now).r)}`) + pair(`不${w}成熟時間`, '已經停止生長', 'sub');
   const idle = /wait|plant/.test(ph);
   return pair(idle ? `${t.kind === 'crop' ? '種下' : '放養'}後還要` : '還要多久', hours(idle ? t.r : T.live(t, now).r)) + pair(`不${w}成熟時間`, clock(ph === 'plant' ? now + t.r : at), 'sub');
 }
@@ -172,14 +174,14 @@ function mature(t, p, ph, now) {
 function fastest(t, p, ph, now) {
   if (t.kind === 'bait' || ph === 'ripe' || (ph === 'ok' && !p.waters.length && !p.final)) return '';
   const w = WORD[t.kind]; if (ph === 'final') return pair('最快可採收', `${w}後馬上收`);
-  const redo = redoOf(t, ph, now), at = clock((redo ? planOf(redo) : p).fast);
-  return ph === 'dry' ? pair(`${w}後最快可採收`, `約 ${at}`) : pair('最快可採收', at);
+  const redo = redoOf(t, ph, now);
+  return pair(ph === 'dry' ? `現在${w}，最快可採收` : '最快可採收', clock((redo ? planOf(redo) : p).fast));
 }
 let editing = null;
 function face(t, now) {
   const p = planOf(t), ph = phaseOf(t, p, now), v = T.live(t, now), base = t.kind === 'bait' ? t.cyc * MIN : T.spec(t.cyc).cyc;
   const grow = /wait|plant/.test(ph) ? 0 : ph === 'ripe' ? 1 : Math.min(.99, 1 - v.r / base), wet = t.plain ? 1 : /wait|plant/.test(ph) ? 0 : v.w / T.spec(t.cyc).hold, nx = nextAt(t, p, ph);
-  return { p, ph, v, grow, wet, cd: nx == null ? (ph === 'ripe' ? (t.kind === 'bait' ? '收魚囉' : '可以收成') : ph === 'final' ? '最後一次' : ph === 'dry' ? (t.kind === 'crop' ? '乾枯了' : '斷糧了') : ph === 'plant' ? (t.kind === 'crop' ? '該種下了' : '該放養了') : '') : T.countdown(nx - now) };
+  return { p, ph, v, grow, wet, cd: nx == null ? (ph === 'ripe' ? (t.kind === 'bait' ? '收魚囉' : '可以收成') : ph === 'final' ? '最後一次' : ph === 'dry' ? `該${WORD[t.kind]}了` : ph === 'plant' ? (t.kind === 'crop' ? '該種下了' : '該放養了') : '') : T.countdown(nx - now) };
 }
 function card(t) {
   const now = Date.now(), f = face(t, now), x = byId[t.item], w = WORD[t.kind], ready = t.plain ? 0 : T.readyAt(t);
@@ -198,7 +200,7 @@ function card(t) {
       ${/wait|plant|ripe/.test(f.ph) || t.plain ? '' : '<button data-do="edit">校正</button>'}<button data-do="drop"${/wait|plant|ripe/.test(f.ph) || t.plain ? ' class="wide"' : ''}>${f.ph === 'ripe' ? (t.kind === 'bait' ? '收魚，移除' : '收成，移除') : '移除'}</button></div>`) + `</div></article>`;
 }
 function drawPlots() {
-  const now = Date.now(), L = S.timers.map(t => { const p = planOf(t), ph = phaseOf(t, p, now); return [({ dry: 0, final: 1, water: 1, plant: 1, ripe: 2 })[ph] ?? 3, nextAt(t, p, ph) || 0, t]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]);
+  const now = Date.now(), L = S.timers.map(t => { const p = planOf(t), ph = phaseOf(t, p, now); return [({ dry: 1, final: 1, water: 1, plant: 1, ripe: 2 })[ph] ?? 3, nextAt(t, p, ph) || 0, t]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]);
   id('v-timer').classList.toggle('has', !!L.length);
   id('plots').innerHTML = L.length ? L.map(card).join('') : `<div class="empty">${art('crop', .45, .8)}<h3>還沒有計時中的田地</h3><p>選好作物按「開始計時」。每次澆完水回來按一下「澆水了」，下一次時間就會重新算好。</p></div>`;
   for (const k of ['ics', 'copy']) id(k).hidden = !L.length || (k === 'ics' && framed);
@@ -234,7 +236,7 @@ function beep() {
 }
 function alarms(now) {
   let hit = [];
-  for (const t of S.timers) { const ph = phaseOf(t, planOf(t), now), k = `${t.at}|${ph}`; if (/water|final|dry|ripe|plant/.test(ph) && S.said[t.id] !== k) { S.said[t.id] = k; hit.push(`${byId[t.item].name}${t.label ? `（${t.label}）` : ''}：${{ water: '該' + WORD[t.kind] + '了', final: WORD[t.kind] + '就能收成', dry: t.kind === 'crop' ? '乾枯了' : '斷糧了', ripe: t.kind === 'bait' ? '可以收魚' : '成熟了', plant: '該' + (t.kind === 'crop' ? '種下' : '放養') + '了' }[ph]}`); } }
+  for (const t of S.timers) { const ph = phaseOf(t, planOf(t), now), k = `${t.at}|${ph}`; if (/water|final|dry|ripe|plant/.test(ph) && S.said[t.id] !== k) { S.said[t.id] = k; hit.push(`${byId[t.item].name}${t.label ? `（${t.label}）` : ''}：${{ water: '該' + WORD[t.kind] + '了', final: WORD[t.kind] + '就能收成', dry: OUT[t.kind] + '了', ripe: t.kind === 'bait' ? '可以收魚' : '成熟了', plant: '該' + (t.kind === 'crop' ? '種下' : '放養') + '了' }[ph]}`); } }
   if (!hit.length) return;
   save(); toast(hit.slice(0, 3).join('；') + (hit.length > 3 ? `，還有 ${hit.length - 3} 塊` : ''));
   if (!S.alarm) return;
@@ -271,10 +273,13 @@ id('alarm').addEventListener('click', () => { S.alarm = !S.alarm; save(); alarmB
 const dated = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 function agenda() {
   const now = Date.now(), out = [];
-  for (const t of S.timers) { const p = planOf(t), x = byId[t.item], n = x.name + (t.label ? `（${t.label}）` : ''), w = WORD[t.kind];
-    if (t.wait) out.push([Math.max(now, t.at), `種下 ${n}`]);
-    for (const q of p.waters) if (q.latest > now) out.push([Math.max(now, q.at), `${w} ${n}，最晚 ${dated(q.latest)}`]);
-    if (p.fast > now) out.push([p.fast, p.final ? `${w}並收成 ${n}` : t.kind === 'bait' ? `收魚 ${n}` : `收成 ${n}`]); }
+  for (const t of S.timers) { const x = byId[t.item], n = x.name + (t.label ? `（${t.label}）` : ''), w = WORD[t.kind], p0 = planOf(t), ph = phaseOf(t, p0, now), redo = redoOf(t, ph, now), p = redo ? planOf(redo) : p0;
+    if (ph === 'ripe') continue;
+    if (ph === 'final') { out.push([now, `${w}並收成 ${n}`]); continue; }
+    if (t.wait) out.push([Math.max(now, t.at), `${t.kind === 'crop' ? '種下' : '放養'} ${n}`]);
+    else if (redo) out.push([now, `${w} ${n}，${ph === 'dry' ? OUT[t.kind] + '了' : `${dated(p0.waters[0].latest)} ${OUT[t.kind]}`}`]);
+    for (const q of p.waters) out.push([Math.max(now, q.at), `${w} ${n}，${dated(q.latest)} ${OUT[t.kind]}`]);
+    out.push([Math.max(now, p.fast), p.final ? `${w}並收成 ${n}` : t.kind === 'bait' ? `收魚 ${n}` : `收成 ${n}`]); }
   return out.sort((a, b) => a[0] - b[0]);
 }
 id('copy').addEventListener('click', () => { const text = agenda().map(([t, s]) => `${dated(t)} ${s}`).join('\n'); const ok = () => toast('已複製時刻表'), no = () => toast('這個瀏覽器不允許複製'); try { navigator.clipboard.writeText(text).then(ok, no); } catch (e) { no(); } });
@@ -288,7 +293,7 @@ const sorted = (L, v) => L.slice().sort((a, b) => { const k = S[v].sort, x = k =
 const fact = L => `<dl>${L.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 function detail(x) {
   const w = WORD[x.kind], s = x.s, c = x.kind === 'crop', why = DOUBT[`${x.kind}|${x.name}`];
-  return fact([['購買價', x.buy ? big(x.buy) : '免費'], ['收穫經驗', n0(x.exp)], ['出售', `${x.qty} × ${n0(x.price)} ＝ ${n0(x.total)}`], [c ? '水分最多維持' : '飼料最多維持', T.duration(s.hold)], [`最短${w}間隔`, T.duration(s.refresh)], [`乾涸時${w}可加速`, T.duration(s.full)], ['極限收成', T.duration(s.limit)], [`少${w}一次的收成`, T.duration(s.fullCycle)], ['豐收（2 倍）幣/時', n0(x.cph * 2)], ['大豐收（3 倍）幣/時', n0(x.cph * 3)], ...(x.alias ? [['另一個名稱', esc(x.alias)]] : [])]) + (why ? `<p class="note">${esc(why)}</p>` : '') + `<button type="button" class="go" data-use="${esc(x.id)}">用${esc(x.name)}開始計時</button>`;
+  return fact([['購買價', x.buy ? big(x.buy) : '免費'], ['收穫經驗', n0(x.exp)], ['出售', `${x.qty} × ${n0(x.price)} ＝ ${n0(x.total)}`], [c ? '水分最多維持' : '飼料最多維持', T.duration(s.hold)], [`最短${w}間隔`, T.duration(s.refresh)], [`每次${w}最多加速`, T.duration(s.full)], [`完全不${w}`, `${cyc(x.cyc)}成熟`], ['極限收成', T.duration(s.limit)], [`少${w}一次的收成`, T.duration(s.fullCycle)], ['豐收（2 倍）幣/時', n0(x.cph * 2)], ['大豐收（3 倍）幣/時', n0(x.cph * 3)], ...(x.alias ? [['另一個名稱', esc(x.alias)]] : [])]) + (why ? `<p class="note">${esc(why)}</p>` : '') + `<button type="button" class="go" data-use="${esc(x.id)}">用${esc(x.name)}開始計時</button>`;
 }
 const open = new Set();
 function growRow(x, cols) { const o = open.has(x.id), lk = x.lv > level(); return `<tr class="it${lk ? ' locked' : ''}" data-row="${esc(x.id)}">${cols}</tr>` + (o ? `<tr class="more"><td colspan="13">${detail(x)}</td></tr>` : ''); }
@@ -348,14 +353,14 @@ function drawAquarium() {
     <table><thead><tr><th class="l" scope="col"><span>等級</span></th>${A.map(a => `<th scope="col"><span>${esc(a.name)}</span></th>`).join('')}</tr></thead><tbody><tr><td class="l">解鎖</td>${A.map(a => `<td style="white-space:normal">${esc(a.unlock)}</td>`).join('')}</tr>${Array.from({ length: 41 }, (_, i) => { const s = stage(i + 1), g = s !== last ? (last = s, `<tr class="grp"><td colspan="5">${s}</td></tr>`) : ''; return g + `<tr><td class="l">${i + 1}</td>${A.map(a => `<td>${a.coin[i] == null ? '' : n0(a.coin[i])}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 }
 const TIPS = [
-  ['澆水與餵食', ['只要不乾枯，什麼時候澆都不影響最快收成時間；關鍵是最後一澆剛好成熟。', '水分維持時間已經比成熟時間長，就不必再澆。', '水壺要等一段時間才會再出水，最後一澆前至少隔一次出水時間。', '動物餵飼料的算法和澆水完全相同。']],
+  ['澆水與餵食', ['水分或飼料用完，作物和動物還是會繼續長；澆水和餵食只是加速，不做也會成熟。', '水分用完前，什麼時候澆都不影響最快收成時間；關鍵是最後一澆剛好成熟。', '水分用完後加速就不再累積，每晚 5 分鐘澆，收成大約晚 1 分鐘。', '水分維持時間已經比成熟時間長，就不必再澆。', '水壺要等一段時間才會再出水，最後一澆前至少隔一次出水時間。', '動物餵飼料的算法和澆水完全相同。']],
   ['選作物', ['剛開始種玉米、生菜，能常上線就靠短週期衝經驗。', '能種蘑菇之後以 32 小時作物為主；缺農場幣再種 16 小時作物。', '豌豆收益低，前期不推薦。', '週五到週日有活動加成，可以用「指定收成」把收成排到週五。']],
   ['偷菜與防偷', ['每天可偷 100 次，每塊最多被偷走總量的 40%。', '優先偷 16 小時動物，其次 16 小時作物。偷菜只有農場幣，沒有經驗。', '家裡最多 8 人，進入農場 1 小時內容易被陌生人刷到。', '最怕被偷的作物，用最後一澆直接收成。']],
   ['祈福', ['金色是豐收 2 倍，彩色是大豐收 3 倍；有月卡時是 3 倍和 5 倍。', '同一作物最多祈福 11 次，失敗後或變彩色後就不能再祈福。', '祈福只加數量，不加經驗，優先給售價高的作物。', '祈福成功會把數量補滿，可以先偷菜、祈福、再偷一次。']],
   ['魚塘', ['主屋 35 等且身上有 1000 萬農場幣才能開啟。', '魚塘不會被偷，1 小時和 6 小時魚餌的每小時收益較高。', '晚上 6 點放 6 小時魚餌，可以剛好接到活動日。', '祈福次數每天 0 點重置，成功後更容易出高評級。']],
   ['餐廳與土地', ['餐廳 30 等開放，離開後仍會營業，食材每天要補。', '餐廳建議 9 等存到能升 11 等、13 等存到能升 15 等再升，避免員工跟不上。', '廚師先看速度，服務員先看服務。', '黑土地提升 50% 產量：農田要 60 級，牧田要馴養 29 級。', '至尊月卡有建築升級 8 折，要先買再升級。']],
 ];
-id('v-tips').innerHTML = `<div class="wrap stack"><h2>攻略重點</h2><p class="lead">摘自原文，完整內容請看頁尾的巴哈姆特連結。</p><div class="tips">${TIPS.map(([t, L]) => `<section><h3>${t}</h3><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div></div>`;
+id('v-tips').innerHTML = `<div class="wrap stack"><h2>攻略重點</h2><p class="lead">摘自原文，水分用完後的規則依遊戲實際情況更正；完整內容請看頁尾的巴哈姆特連結。</p><div class="tips">${TIPS.map(([t, L]) => `<section><h3>${t}</h3><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div></div>`;
 
 // ---------- 分頁、搜尋、共用操作 ----------
 const VIEWS = { timer: ['澆水計時', () => { drawPlanner(); drawPlots(); }], crops: ['農作物', drawCrops], animals: ['動物', drawAnimals], fish: ['魚塘', drawFish], house: ['主屋', drawHouse], restaurant: ['餐廳', drawRestaurant], aquarium: ['水族箱', drawAquarium], tips: ['攻略', () => {}] };
@@ -398,8 +403,8 @@ function search() {
   const R = [], lv = /^(?:lv|等級)?(\d+)(?:等|級)?$/.exec(v), n = lv && +lv[1];
   const add = (x, tag, sub, rank) => R.push([rank, `<button type="button" role="option" aria-selected="false" data-hit="${esc(x.id)}"><span class="tag">${tag}</span><b>${esc(x.name)}${x.product ? `／${esc(x.product)}` : ''}</b><small>${sub}</small></button>`]);
   const rank = (...s) => { let b = 9; for (const t of s) if (t) { const k = norm(t); b = Math.min(b, k === v ? 0 : k.startsWith(v) ? 1 : k.includes(v) ? 2 : 9); } return b; };
-  for (const x of CROPS) { const r = n ? (x.lv === n ? 1 : 9) : rank(x.name, x.alias); if (r < 9) add(x, `作物 Lv${x.lv}`, `${x.alias ? `又名 ${esc(x.alias)}，` : ''}${cyc(x.cyc)}，每 ${T.duration(x.s.hold)}內澆水，總價 ${n0(x.total)}，經驗 ${n0(x.exp)}`, r); }
-  for (const x of ANIMALS) { const r = n ? (x.lv === n ? 1 : 9) : rank(x.name, x.product, x.alias); if (r < 9) add(x, `動物 Lv${x.lv}`, `${cyc(x.cyc)}，每 ${T.duration(x.s.hold)}內餵食，總價 ${n0(x.total)}，經驗 ${n0(x.exp)}`, r); }
+  for (const x of CROPS) { const r = n ? (x.lv === n ? 1 : 9) : rank(x.name, x.alias); if (r < 9) add(x, `作物 Lv${x.lv}`, `${x.alias ? `又名 ${esc(x.alias)}，` : ''}${cyc(x.cyc)}，每 ${T.duration(x.s.hold)}澆一次水，總價 ${n0(x.total)}，經驗 ${n0(x.exp)}`, r); }
+  for (const x of ANIMALS) { const r = n ? (x.lv === n ? 1 : 9) : rank(x.name, x.product, x.alias); if (r < 9) add(x, `動物 Lv${x.lv}`, `${cyc(x.cyc)}，每 ${T.duration(x.s.hold)}餵一次，總價 ${n0(x.total)}，經驗 ${n0(x.exp)}`, r); }
   for (const x of FISH) { const r = n ? (x.lv === n ? 2 : 9) : rank(x.name); if (r < 9) add(x, `魚 ${x.depth} 米`, `${x.rare}${x.size}，SS ${x.p[0]} 萬，C ${x.p[4]} 萬`, r); }
   if (!n) for (const x of DISHES) { const r = rank(x.name); if (r < 9) add(x, '菜單', x.coin == null ? '原表尚無數字' : `農場幣 ${n0(x.coin)}，農場經驗 ${x.exp}`, r); }
   R.sort((a, b) => a[0] - b[0]);
