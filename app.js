@@ -57,12 +57,6 @@ const clock = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'),
   return k === 0 ? hm : k === 1 ? `明天 ${hm}` : k === -1 ? `昨天 ${hm}` : `${d.getMonth() + 1}/${d.getDate()} 週${'日一二三四五六'[d.getDay()]} ${hm}`; };
 const localInput = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-// ---------- 頁首田畦嫩芽 ----------
-id('sprouts').innerHTML = [[880, 304], [930, 282], [985, 263], [992, 304], [1040, 282], [1088, 262], [1098, 304], [1134, 280], [1168, 260], [1204, 302], [1230, 276], [1306, 302], [1318, 272]].map(([x, y], i) => {
-  const s = (y - 205) / 75, fl = i % 4 === 0 ? `<circle cx="0" cy="-16" r="3.5" fill="#ffd23f" stroke="#5b3a2a" stroke-width="1"/>` : '';
-  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0v-14" stroke="#2f6b24" stroke-width="3" stroke-linecap="round"/><path d="M0-11C2-21 12-23 18-21 16-12 8-8 0-11ZM0-11C-2-21-12-23-18-21-16-12-8-8 0-11Z" fill="#469630"/>${fl}</g>`;
-}).join('');
-
 // ---------- 計時器：設定面板與互動成長預覽 ----------
 const num = v => v === '' || v == null ? 0 : Math.max(0, parseInt(v, 10) || 0);
 const stateOf = (x, at) => x.kind === 'bait' ? { at, cyc: x.h * 60, r: x.h * HOUR, w: null, plain: true } : T.fresh(x.cyc, at);
@@ -83,9 +77,9 @@ function pickDefault(kind) {
 function drawPlanner() {
   const P = S.plan; if (!byId[P.item] || byId[P.item].kind !== P.kind) P.item = pickDefault(P.kind);
   if (P.kind === 'bait') P.mode = 'new';
-  const seg = (k, o) => `<div class="seg" data-seg="${k}">${o.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${P[k] === v}">${t}</button>`).join('')}</div>`;
+  const seg = (k, o) => `<div class="seg" data-seg="${k}">${o.map(([v, t, ic]) => `<button type="button" data-v="${v}" aria-pressed="${P[k] === v}">${ic ? A.uiIcon(ic, 'ui-ico-sm') : ''}${t}</button>`).join('')}</div>`;
   const hm = (a, b, t) => `<div class="row"><label for="p-${a}">${t}</label><div class="hm"><input id="p-${a}" data-p="${a}" inputmode="numeric" maxlength="2" value="${esc(P[a])}" placeholder="0" aria-label="${t}，小時"><span>時</span><input id="p-${b}" data-p="${b}" inputmode="numeric" maxlength="2" value="${esc(P[b])}" placeholder="0" aria-label="${t}，分鐘"><span>分</span></div></div>`;
-  id('planner').innerHTML = `<h2>新增計時</h2>${seg('kind', [['crop', '農作物'], ['animal', '動物'], ['bait', '魚塘']])}
+  id('planner').innerHTML = `<h2>${A.uiIcon('alarm', 'ui-ico-hd')}新增計時</h2>${seg('kind', [['crop', '農作物', 'crops'], ['animal', '動物', 'animals'], ['bait', '魚塘', 'fish']])}
     <div class="row"><label for="p-item">${P.kind === 'crop' ? '種什麼' : P.kind === 'animal' ? '養什麼' : '放哪種魚餌'}</label><select id="p-item">${options(P.kind)}</select></div>
     ${P.kind === 'bait' ? '' : seg('mode', [['new', P.kind === 'crop' ? '剛種下' : '剛放養'], ['mid', '已經在長'], ['by', '指定收成']])}
     ${P.mode === 'mid' ? `<div class="two">${hm('rh', 'rm', '多久後成熟')}${hm('wh', 'wm', P.kind === 'crop' ? '水分還能維持' : '飼料還能維持')}</div>` : ''}
@@ -215,7 +209,7 @@ function drawPlots() {
 }
 function badge() {
   const now = Date.now(), n = S.timers.filter(t => /dry|water|final|ripe|plant/.test(phaseOf(t, planOf(t), now))).length, a = document.querySelector('.tabs a[href="#timer"]');
-  if (a) a.innerHTML = `澆水計時${n ? `<i>${n}</i>` : ''}`;
+  if (a) a.innerHTML = `${A.uiIcon('timer', 'ui-ico-tab')}<span>澆水計時</span>${n ? `<i>${n}</i>` : ''}`;
   document.title = (n ? `(${n}) ` : '') + '睏寶農場速查';
 }
 function tick() {
@@ -350,15 +344,15 @@ const open = new Set();
 function growRow(x, cols) { const o = open.has(x.id), lk = x.lv > level(); return `<tr class="it${lk ? ' locked' : ''}" data-row="${esc(x.id)}">${cols}</tr>` + (o ? `<tr class="more"><td colspan="13">${detail(x)}</td></tr>` : ''); }
 function bestHtml(L, unit) {
   const lv = level(), cs = [...new Set(L.map(x => x.cyc))].filter(c => c >= 60).sort((a, b) => a - b);
-  const col = (k, t, icon, c) => { const R = cs.map(c => L.filter(x => x.cyc === c && x.lv <= lv).sort((a, b) => b[k] - a[k])[0]).filter(Boolean), m = Math.max(...R.map(x => x[k]));
-    return `<div><h3>${icon} ${t}</h3><ol>${R.map(x => `<li class="${x[k] === m ? 'pick' : ''}"><span>${cyc(x.cyc)}</span>${A.icon(x)}<button type="button" class="bar" data-goto="${esc(x.id)}"><u><b>${esc(x.name)}</b><span>${n1(x[k])}／時</span></u><i style="--v:${x[k] / m * 100};--c:var(--${c})"></i></button></li>`).join('')}</ol></div>`; };
-  return L.some(x => x.lv <= lv && x.cyc >= 60) ? `<div class="best">${col('xph', '衝經驗選這個', '⭐', 'xp')}${col('cph', '賺農場幣選這個', '🪙', 'coin')}</div>` : `<p class="note">主屋 ${lv} 等還沒有解鎖這一類${unit}。</p>`;
+  const col = (k, t, ic, c) => { const R = cs.map(c => L.filter(x => x.cyc === c && x.lv <= lv).sort((a, b) => b[k] - a[k])[0]).filter(Boolean), m = Math.max(...R.map(x => x[k]));
+    return `<div><h3>${A.uiIcon(ic, 'ui-ico-hd')}${t}</h3><ol>${R.map(x => `<li class="${x[k] === m ? 'pick' : ''}"><span>${cyc(x.cyc)}</span>${A.icon(x)}<button type="button" class="bar" data-goto="${esc(x.id)}"><u><b>${x[k] === m ? A.uiIcon('trophy', 'ui-ico-xs') : ''}${esc(x.name)}</b><span>${n1(x[k])}／時</span></u><i style="--v:${x[k] / m * 100};--c:var(--${c})"></i></button></li>`).join('')}</ol></div>`; };
+  return L.some(x => x.lv <= lv && x.cyc >= 60) ? `<div class="best">${col('xph', '衝經驗選這個', 'xp', 'xp')}${col('cph', '賺農場幣選這個', 'coin', 'coin')}</div>` : `<p class="note">主屋 ${lv} 等還沒有解鎖這一類${unit}。</p>`;
 }
 const mobSortBar = (v, cols) => `<div class="mob-sort">${cols.map(([k, t]) => `<button type="button" data-sort="${k}" aria-pressed="${S[v].sort === k}">${t}${S[v].sort === k ? (S[v].dir > 0 ? ' ▲' : ' ▼') : ''}</button>`).join('')}</div>`;
 
 function drawCrops() {
   const c = S.crops, lv = level(), L = sorted(CROPS.filter(x => (c.c === 'all' || (c.c === 'short' ? x.cyc < 60 : x.cyc === +c.c)) && (!c.open || x.lv <= lv)), 'crops');
-  id('v-crops').innerHTML = `<div class="wrap stack"><h2>農作物</h2><p class="lead">主屋 ${lv} 等時，每種種植時間最划算的作物。每小時收益照原表以種植時間的 3/4（滿壺澆水的週期）計算，不含祈福與攤位加成。</p>${bestHtml(CROPS, '作物')}
+  id('v-crops').innerHTML = `<div class="wrap stack"><h2 class="sec-h">${A.uiIcon('crops', 'ui-ico-hd')}農作物</h2><p class="lead">主屋 ${lv} 等時，每種種植時間最划算的作物。每小時收益照原表以種植時間的 3/4（滿壺澆水的週期）計算，不含祈福與攤位加成。</p>${bestHtml(CROPS, '作物')}
     <div class="bar2"><div class="chips" data-chips="crops">${[['all', '全部'], ['short', '20 分內'], [60, '1 小時'], [120, '2 小時'], [360, '6 小時'], [720, '12 小時'], [960, '16 小時'], [1920, '32 小時']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(c.c) === String(v)}">${t}</button>`).join('')}</div>
     <label class="tog"><input type="checkbox" id="only"${c.open ? ' checked' : ''}>只看已解鎖</label></div>
     ${mobSortBar('crops', [['lv', '等級'], ['xph', '經驗/時'], ['cph', '幣/時'], ['cyc', '週期']])}
@@ -368,7 +362,7 @@ function drawCrops() {
 }
 function drawAnimals() {
   const L = sorted(ANIMALS, 'animals');
-  id('v-animals').innerHTML = `<div class="wrap stack"><h2>動物</h2><p class="lead">買一次就永久擁有，可以反覆放養。主屋等級和馴養等級都要達到才會解鎖。</p>${bestHtml(ANIMALS, '動物')}
+  id('v-animals').innerHTML = `<div class="wrap stack"><h2 class="sec-h">${A.uiIcon('animals', 'ui-ico-hd')}動物</h2><p class="lead">買一次就永久擁有，可以反覆放養。主屋等級和馴養等級都要達到才會解鎖。</p>${bestHtml(ANIMALS, '動物')}
     ${mobSortBar('animals', [['lv', '等級'], ['xph', '經驗/時'], ['cph', '幣/時'], ['cyc', '週期']])}
     <p class="count">${L.length} 種動物。點一列看完整數字，點欄名排序。</p>
     <div class="table-card mob-cards"><table><thead><tr>${th('animals', 'lv', '等級', 'l')}${th('animals', 'tame', '馴養', 'w1')}<th scope="col" class="l"><span>動物</span></th>${th('animals', 'cyc', '生產時間', 'w1')}${th('animals', 'hold', '餵食間隔')}<th scope="col" class="w2"><span>極限收成</span></th>${th('animals', 'buy', '購買價', 'w2')}${th('animals', 'exp', '經驗', 'w2')}${th('animals', 'price', '單價', 'w3')}${th('animals', 'total', '總價', 'w1')}${th('animals', 'xph', '經驗/時')}${th('animals', 'cph', '幣/時')}<th class="w1"><span class="sr">計時</span></th></tr></thead>
@@ -379,7 +373,7 @@ function drawFish() {
   const lv = level(), mine = DEPTHS.filter(d => FISH.find(f => f.depth === d).lv <= lv).pop() || DEPTHS[0], d = S.fish.d, bd = +S.bait.d || mine, L = FISH.filter(f => d === 'all' || f.depth === +d);
   let last, B = BAITS.filter(b => b.depth === bd), m = Math.max(...B.map(b => b.xph));
   const chips = (k, on, all) => `<div class="chips" data-chips="${k}">${all ? `<button type="button" data-v="all" aria-pressed="${on === 'all'}">全部</button>` : ''}${DEPTHS.map(x => `<button type="button" data-v="${x}" aria-pressed="${String(on) === String(x)}">${x} 米</button>`).join('')}</div>`;
-  id('v-fish').innerHTML = `<div class="wrap stack"><h2>魚塘的魚</h2><p class="lead">魚塘在主屋 35 等開放。你目前 ${lv} 等，${lv < 35 ? '還沒有解鎖' : `最深可到 ${mine} 米`}。售價單位是萬農場幣，依評級 SS 到 C 遞減。</p>${chips('fish', d, true)}
+  id('v-fish').innerHTML = `<div class="wrap stack"><h2 class="sec-h">${A.uiIcon('fish', 'ui-ico-hd')}魚塘的魚</h2><p class="lead">魚塘在主屋 35 等開放。你目前 ${lv} 等，${lv < 35 ? '還沒有解鎖' : `最深可到 ${mine} 米`}。售價單位是萬農場幣，依評級 SS 到 C 遞減。</p>${chips('fish', d, true)}
     <div class="table-card"><table class="fishes"><thead><tr><th class="l" scope="col"><span>魚</span></th>${['SS', 'S', 'A', 'B', 'C'].map(x => `<th scope="col"><span>${x}</span></th>`).join('')}</tr></thead><tbody>${L.map(f => (f.depth !== last ? (last = f.depth, `<tr class="grp"><td colspan="6">${f.depth} 米，主屋 ${f.lv} 等</td></tr>`) : '') + `<tr data-row="${esc(f.id)}"${f.lv > lv ? ' class="locked"' : ''}><td class="l nm"><div class="nm-wrap">${A.icon(f)}<div><b>${esc(f.name)}</b> <span class="rare r${RARE[f.rare]}">${f.rare}</span><small>${f.size}</small></div></div></td>${f.p.map(p => `<td>${p}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <h2 style="margin-top:42px">魚餌</h2><p class="lead">時間越長，每小時經驗越低。自然活餌提高稀有魚機率，商品魚餌同時提高稀有與皇冠魚機率。</p>${chips('bait', bd, false)}
     <div class="table-card"><table><thead><tr><th class="l" scope="col"><span>魚餌</span></th><th scope="col"><span>次數</span></th><th scope="col"><span>購買價</span></th><th scope="col" class="w1"><span>每次經驗</span></th><th scope="col" class="w1"><span>總經驗</span></th><th scope="col"><span>經驗/時</span></th><th><span class="sr">計時</span></th></tr></thead><tbody>${B.map(b => `<tr><td class="l nm"><b>${b.h} 小時</b> ${b.name}${doubt(b.key)}${DOUBT[b.key] ? `<small>${esc(DOUBT[b.key])}</small>` : ''}</td><td>${b.n}</td><td>${n0(b.buy)}</td><td class="w1">${n0(b.exp)}</td><td class="w1">${n0(b.total)}</td><td class="xp">${b.xph === m ? '<b>' : ''}${n0(b.xph)}${b.xph === m ? '</b>' : ''}</td><td><button type="button" class="mini" data-use="${esc(b.id)}">計時</button></td></tr>`).join('')}</tbody></table></div></div>`;
@@ -387,7 +381,7 @@ function drawFish() {
 function drawHouse() {
   const lv = S.lv ? level() : 1, to = Math.min(MAXLV, Math.max(lv + 1, parseInt(S.goal, 10) || lv + 5));
   const R = HOUSE.filter(h => h.lv > lv && h.lv <= to), sum = k => R.reduce((a, h) => a + h[k], 0), un = R.flatMap(h => unlocks(h.lv));
-  id('v-house').innerHTML = `<div class="wrap stack"><h2>主屋升級</h2><div class="upto"><span>從 ${lv} 等升到</span><label class="sr" for="goal">目標等級</label><input id="goal" inputmode="numeric" maxlength="3" value="${to}"><span>等${S.lv ? '' : '。在上方填主屋等級，就會從你的等級開始算'}</span></div>
+  id('v-house').innerHTML = `<div class="wrap stack"><h2 class="sec-h">${A.uiIcon('house', 'ui-ico-hd')}主屋升級</h2><div class="upto"><span>從 ${lv} 等升到</span><label class="sr" for="goal">目標等級</label><input id="goal" inputmode="numeric" maxlength="3" value="${to}"><span>等${S.lv ? '' : '。在上方填主屋等級，就會從你的等級開始算'}</span></div>
     <div id="house-sum">${houseSum(R, sum, un)}</div>
     <h2 style="margin-top:42px">每一級的需求</h2><p class="lead">蔬菜攤與畜牧攤價格相同，合計已算兩份。合計由各項相加，62、84、92、105 等與原表寫的合計略有出入。</p>
     <div class="table-card scroll"><table><thead><tr>${['等級', '升級經驗', '升級農場幣', '農田', '農田費用', '馴養', '牧田', '馴養升級條件', '牧田費用', '魚塘', '魚塘費用', '蔬菜攤、畜牧攤各', '水產攤', '售價提升', '本級合計'].map((t, i) => `<th scope="col" class="${i ? (i === 7 ? 'l' : '') : 'l name'}"><span>${t}</span></th>`).join('')}</tr></thead><tbody>${HOUSE.map(h => `<tr${h.lv === level() && S.lv ? ' class="hit"' : ''}><td class="l name">${h.lv}</td>${[h.exp, h.coin].map(v => `<td>${v ? big(v) : ''}</td>`).join('')}<td>${esc(h.land)}</td><td>${h.landCoin ? big(h.landCoin) : ''}</td><td>${esc(h.tame)}</td><td>${esc(h.pen)}</td><td class="l">${esc(h.cond)}</td><td>${h.penCoin ? big(h.penCoin) : ''}</td><td>${esc(h.pond)}</td><td>${h.pondCoin ? big(h.pondCoin) : ''}</td><td>${h.stall ? big(h.stall) : ''}</td><td>${h.sea ? big(h.sea) : ''}</td><td>${esc(h.up === '-' ? '' : h.up)}</td><td class="coin">${h.sum ? big(h.sum) : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -399,28 +393,28 @@ function unlocks(lv) {
 }
 function drawRestaurant() {
   const lv = level(), best = k => Math.max(...DISHES.map(d => d[k] || 0)), m = { exp: best('exp'), rexp: best('rexp'), coin: best('coin') }, v = (x, k) => x[k] == null ? '未提供' : x[k] === m[k] ? `<b>${n0(x[k])}</b>` : n0(x[k]);
-  id('v-restaurant').innerHTML = `<div class="wrap stack"><h2>餐廳菜單</h2><p class="lead">國際服數據，順序照原表。高價菜需要更快的廚師，員工速度跟不上時，低價菜的收益可能更高。</p>
+  id('v-restaurant').innerHTML = `<div class="wrap stack"><h2 class="sec-h">${A.uiIcon('restaurant', 'ui-ico-hd')}餐廳菜單</h2><p class="lead">國際服數據，順序照原表。高價菜需要更快的廚師，員工速度跟不上時，低價菜的收益可能更高。</p>
     <div class="table-card"><table><thead><tr><th class="l" scope="col"><span>菜名</span></th><th scope="col"><span>備菜/時</span></th><th scope="col"><span>農場經驗</span></th><th scope="col"><span>餐廳經驗</span></th><th scope="col"><span>農場幣</span></th></tr></thead><tbody>${DISHES.map(d => `<tr data-row="${esc(d.id)}"><td class="l nm"><div class="nm-wrap">${A.icon(d)}<b>${esc(d.name)}</b></div></td><td>${d.cost == null ? '未提供' : n0(d.cost)}</td><td class="xp">${v(d, 'exp')}</td><td>${v(d, 'rexp')}</td><td class="coin">${v(d, 'coin')}</td></tr>`).join('')}</tbody></table></div>
     <h2 style="margin-top:42px">餐廳等級</h2><div class="table-card scroll"><table><thead><tr>${['餐廳', '主屋', '升級經驗', '升級農場幣', '獲得農場經驗', '菜單欄', '餐桌', '爐具', '廚師', '服務員', '備註'].map((t, i) => `<th scope="col" class="${i ? (i === 10 ? 'l' : '') : 'l name'}"><span>${t}</span></th>`).join('')}</tr></thead><tbody>${D.restaurant.map(r => `<tr${r[0] > lv ? ' class="locked"' : ''}><td class="l name">${r[1]}</td><td>${r[0]}</td>${r.slice(2, 5).map(x => `<td>${x === 0 ? '' : big(x)}</td>`).join('')}${r.slice(5, 10).map(x => `<td>${x}</td>`).join('')}<td class="l">${esc(r[10])}${DOUBT['restaurant|' + r[1]] ? `${doubt('restaurant|' + r[1])} ${esc(DOUBT['restaurant|' + r[1]])}` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function drawAquarium() {
-  const stage = l => l < 10 ? '幼年期' : l < 20 ? '成長期' : l < 30 ? '成熟期' : '成年期', A = D.aquarium; let last;
-  id('v-aquarium').innerHTML = `<div class="wrap stack"><h2>水族箱</h2><p class="lead">每小時產出的農場幣。養到 30 級進入成年期後成長趨緩，原作者建議餵到 30 級就夠。空白是原表還沒有的數字。</p>
-    <div class="table-card"><table><thead><tr><th class="l" scope="col"><span>等級</span></th>${A.map(a => `<th scope="col"><span>${esc(a.name)}</span></th>`).join('')}</tr></thead><tbody><tr><td class="l">解鎖</td>${A.map(a => `<td style="white-space:normal">${esc(a.unlock)}</td>`).join('')}</tr>${Array.from({ length: 41 }, (_, i) => { const s = stage(i + 1), g = s !== last ? (last = s, `<tr class="grp"><td colspan="5">${s}</td></tr>`) : ''; return g + `<tr><td class="l">${i + 1}</td>${A.map(a => `<td>${a.coin[i] == null ? '' : n0(a.coin[i])}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div>`;
+  const stage = l => l < 10 ? '幼年期' : l < 20 ? '成長期' : l < 30 ? '成熟期' : '成年期', AQ = D.aquarium; let last;
+  id('v-aquarium').innerHTML = `<div class="wrap stack"><h2 class="sec-h">${A.uiIcon('aquarium', 'ui-ico-hd')}水族箱</h2><p class="lead">每小時產出的農場幣。養到 30 級進入成年期後成長趨緩，原作者建議餵到 30 級就夠。空白是原表還沒有的數字。</p>
+    <div class="table-card"><table><thead><tr><th class="l" scope="col"><span>等級</span></th>${AQ.map(a => `<th scope="col"><span>${esc(a.name)}</span></th>`).join('')}</tr></thead><tbody><tr><td class="l">解鎖</td>${AQ.map(a => `<td style="white-space:normal">${esc(a.unlock)}</td>`).join('')}</tr>${Array.from({ length: 41 }, (_, i) => { const s = stage(i + 1), g = s !== last ? (last = s, `<tr class="grp"><td colspan="5">${s}</td></tr>`) : ''; return g + `<tr><td class="l">${i + 1}</td>${AQ.map(a => `<td>${a.coin[i] == null ? '' : n0(a.coin[i])}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div>`;
 }
 const TIPS = [
-  ['💧', '澆水與餵食', ['水分或飼料用完，作物和動物還是會繼續長；澆水和餵食只是加速，不做也會成熟。', '水分用完前，什麼時候澆都不影響最快收成時間；關鍵是最後一澆剛好成熟。', '水分用完後加速就不再累積，每晚 5 分鐘澆，收成大約晚 1 分鐘。', '水分維持時間已經比成熟時間長，就不必再澆。', '水壺要等一段時間才會再出水，最後一澆前至少隔一次出水時間。', '動物餵飼料的算法和澆水完全相同。']],
-  ['🌱', '選作物', ['剛開始種玉米、生菜，能常上線就靠短週期衝經驗。', '能種蘑菇之後以 32 小時作物為主；缺農場幣再種 16 小時作物。', '豌豆收益低，前期不推薦。', '週五到週日有活動加成，可以用「指定收成」把收成排到週五。']],
-  ['🧺', '偷菜與防偷', ['每天可偷 100 次，每塊最多被偷走總量的 40%。', '優先偷 16 小時動物，其次 16 小時作物。偷菜只有農場幣，沒有經驗。', '家裡最多 8 人，進入農場 1 小時內容易被陌生人刷到。', '最怕被偷的作物，用最後一澆直接收成。']],
-  ['✨', '祈福', ['金色是豐收 2 倍，彩色是大豐收 3 倍；有月卡時是 3 倍和 5 倍。', '同一作物最多祈福 11 次，失敗後或變彩色後就不能再祈福。', '祈福只加數量，不加經驗，優先給售價高的作物。', '祈福成功會把數量補滿，可以先偷菜、祈福、再偷一次。']],
-  ['🎣', '魚塘', ['主屋 35 等且身上有 1000 萬農場幣才能開啟。', '魚塘不會被偷，1 小時和 6 小時魚餌的每小時收益較高。', '晚上 6 點放 6 小時魚餌，可以剛好接到活動日。', '祈福次數每天 0 點重置，成功後更容易出高評級。']],
-  ['🏠', '餐廳與土地', ['餐廳 30 等開放，離開後仍會營業，食材每天要補。', '餐廳建議 9 等存到能升 11 等、13 等存到能升 15 等再升，避免員工跟不上。', '廚師先看速度，服務員先看服務。', '黑土地提升 50% 產量：農田要 60 級，牧田要馴養 29 級。', '至尊月卡有建築升級 8 折，要先買再升級。']],
+  ['drop', '澆水與餵食', ['水分或飼料用完，作物和動物還是會繼續長；澆水和餵食只是加速，不做也會成熟。', '水分用完前，什麼時候澆都不影響最快收成時間；關鍵是最後一澆剛好成熟。', '水分用完後加速就不再累積，每晚 5 分鐘澆，收成大約晚 1 分鐘。', '水分維持時間已經比成熟時間長，就不必再澆。', '水壺要等一段時間才會再出水，最後一澆前至少隔一次出水時間。', '動物餵飼料的算法和澆水完全相同。']],
+  ['crops', '選作物', ['剛開始種玉米、生菜，能常上線就靠短週期衝經驗。', '能種蘑菇之後以 32 小時作物為主；缺農場幣再種 16 小時作物。', '豌豆收益低，前期不推薦。', '週五到週日有活動加成，可以用「指定收成」把收成排到週五。']],
+  ['animals', '偷菜與防偷', ['每天可偷 100 次，每塊最多被偷走總量的 40%。', '優先偷 16 小時動物，其次 16 小時作物。偷菜只有農場幣，沒有經驗。', '家裡最多 8 人，進入農場 1 小時內容易被陌生人刷到。', '最怕被偷的作物，用最後一澆直接收成。']],
+  ['sparkle', '祈福', ['金色是豐收 2 倍，彩色是大豐收 3 倍；有月卡時是 3 倍和 5 倍。', '同一作物最多祈福 11 次，失敗後或變彩色後就不能再祈福。', '祈福只加數量，不加經驗，優先給售價高的作物。', '祈福成功會把數量補滿，可以先偷菜、祈福、再偷一次。']],
+  ['fish', '魚塘', ['主屋 35 等且身上有 1000 萬農場幣才能開啟。', '魚塘不會被偷，1 小時和 6 小時魚餌的每小時收益較高。', '晚上 6 點放 6 小時魚餌，可以剛好接到活動日。', '祈福次數每天 0 點重置，成功後更容易出高評級。']],
+  ['house', '餐廳與土地', ['餐廳 30 等開放，離開後仍會營業，食材每天要補。', '餐廳建議 9 等存到能升 11 等、13 等存到能升 15 等再升，避免員工跟不上。', '廚師先看速度，服務員先看服務。', '黑土地提升 50% 產量：農田要 60 級，牧田要馴養 29 級。', '至尊月卡有建築升級 8 折，要先買再升級。']],
 ];
-id('v-tips').innerHTML = `<div class="wrap stack"><h2>攻略重點</h2><p class="lead">摘自原文，水分用完後的規則依遊戲實際情況更正；完整內容請看頁尾的巴哈姆特連結。</p><div class="tips">${TIPS.map(([ico, t, L]) => `<section><h3><span>${ico}</span>${t}</h3><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div></div>`;
+id('v-tips').innerHTML = `<div class="wrap stack"><h2 class="sec-h">${A.uiIcon('tips', 'ui-ico-hd')}攻略重點</h2><p class="lead">摘自原文，水分用完後的規則依遊戲實際情況更正；完整內容請看頁尾的巴哈姆特連結。</p><div class="tips">${TIPS.map(([ico, t, L]) => `<section><h3>${A.uiIcon(ico, 'ui-ico-hd')}${t}</h3><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div></div>`;
 
 // ---------- 分頁、搜尋、共用操作 ----------
 const VIEWS = { timer: ['澆水計時', () => { drawPlanner(); drawPlots(); }], crops: ['農作物', drawCrops], animals: ['動物', drawAnimals], fish: ['魚塘', drawFish], house: ['主屋', drawHouse], restaurant: ['餐廳', drawRestaurant], aquarium: ['水族箱', drawAquarium], tips: ['攻略', () => {}] };
-id('tabs').innerHTML = Object.entries(VIEWS).map(([k, [t]]) => `<a href="#${k}">${t}</a>`).join('');
+id('tabs').innerHTML = Object.entries(VIEWS).map(([k, [t]]) => `<a href="#${k}">${A.uiIcon(k, 'ui-ico-tab')}<span>${t}</span></a>`).join('');
 let view = 'timer';
 function show(k, jump) {
   view = VIEWS[k] ? k : 'timer';

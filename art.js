@@ -440,10 +440,31 @@
   }
 
   // ---------- 場景繪製 ----------
-  function backdrop() {
-    return `<rect y="10" width="260" height="132" fill="var(--sky2)"/>` +
-      `<path d="M0 78c62-22 122-22 174-8 38-12 66-8 86 0v72H0Z" fill="var(--hill)"/>` +
-      `<g class="night-stars" fill="#fff" opacity="0"><circle cx="34" cy="30" r="1.5"/><circle cx="96" cy="22" r="1.2"/><circle cx="218" cy="28" r="1.6"/><circle cx="176" cy="40" r="1.1"/></g>`;
+  const UI_MAP = {
+    timer: [0, 0], crops: [1, 0], animals: [2, 0], fish: [3, 0],
+    house: [0, 1], restaurant: [1, 1], aquarium: [2, 1], tips: [3, 1],
+    xp: [0, 2], coin: [1, 2], trophy: [2, 2], alarm: [3, 2],
+    calendar: [0, 3], drop: [1, 3], feed: [2, 3], sparkle: [3, 3],
+  };
+
+  function uiIcon(name, cls) {
+    const pos = UI_MAP[name] || [0, 0];
+    return `<span class="ui-ico${cls ? ' ' + cls : ''}" style="--c:${pos[0]};--r:${pos[1]}" aria-hidden="true"></span>`;
+  }
+
+  function qSky(uid) {
+    return `<defs>` +
+      `<linearGradient id="${uid}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5cc4ff"/><stop offset="100%" stop-color="#bfeaff"/></linearGradient>` +
+      `<linearGradient id="${uid}hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8de260"/><stop offset="100%" stop-color="#60b842"/></linearGradient>` +
+      `<linearGradient id="${uid}grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7fd450"/><stop offset="100%" stop-color="#55a638"/></linearGradient>` +
+      `</defs>` +
+      `<rect y="10" width="260" height="132" fill="url(#${uid}sky)"/>` +
+      `<g fill="#fff" opacity=".92">` +
+      `<path d="M24 38c0-6 6-10 12-9 3-6 12-7 16-1 5-2 11 2 11 8 0 4-3 6-7 6H30c-4 0-6-2-6-4Z"/>` +
+      `<path d="M182 32c0-5 5-8 10-7 2-5 10-6 13-1 4-2 9 2 9 7 0 3-2 5-6 5h-21c-3 0-5-2-5-4Z"/>` +
+      `</g>` +
+      `<path d="M0 78c62-20 122-20 174-7 38-11 66-7 86 0v71H0Z" fill="url(#${uid}hill)" stroke="${OUT}" stroke-width="1.1" stroke-opacity=".22"/>` +
+      `<g class="night-stars" fill="#fff" opacity="0"><circle cx="34" cy="28" r="1.5"/><circle cx="96" cy="21" r="1.2"/><circle cx="218" cy="26" r="1.6"/><circle cx="176" cy="39" r="1.1"/></g>`;
   }
 
   function scene(item, g, wet, ph, opts) {
@@ -457,23 +478,35 @@
     if (kind === 'bait') {
       const depth = (item && item.depth) || 30;
       const deep = clamp(depth / 200, 0, 1);
-      const water1 = deep > 0.5 ? '#2673b8' : '#4faee8';
+      const water1 = deep > 0.5 ? '#2673b8' : '#53b8f2';
       const water2 = deep > 0.5 ? '#164b80' : '#2b82c4';
       const fishX = 54 + 48 * clamp(g, 0, 1);
       const fishY = isRipe ? 84 : 114 - 10 * clamp(g, 0, 1);
       return `<svg viewBox="0 10 260 132" preserveAspectRatio="xMidYMax slice" aria-hidden="true">` +
-        backdrop() +
-        `<rect y="90" width="260" height="52" fill="var(--grass2)"/>` +
-        `<ellipse cx="130" cy="114" rx="114" ry="24" fill="${water2}"/>` +
-        `<ellipse cx="130" cy="109" rx="102" ry="18" fill="${water1}"/>` +
-        `<ellipse cx="52" cy="108" rx="14" ry="5" fill="#5cb846" stroke="${OUT}" stroke-width="1.3"/>` +
+        qSky(uidG) +
+        `<rect y="88" width="260" height="54" fill="url(#${uidG}grass)"/>` +
+        `<ellipse cx="130" cy="115" rx="115" ry="25" fill="#9d8d78" stroke="${OUT}" stroke-width="1.4"/>` +
+        `<ellipse cx="130" cy="114" rx="110" ry="22" fill="${water2}"/>` +
+        `<ellipse cx="130" cy="109" rx="99" ry="17" fill="${water1}"/>` +
+        `<path d="M56 107c20-5 56-6 96-3" stroke="#bfe8ff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".55"/>` +
+        `<g stroke="${OUT}" stroke-width="1.2">` +
+        `<ellipse cx="26" cy="112" rx="7" ry="4" fill="#b4a796"/><ellipse cx="38" cy="122" rx="9" ry="5" fill="#9a8d7d"/>` +
+        `<ellipse cx="232" cy="113" rx="8" ry="4.5" fill="#b4a796"/><ellipse cx="218" cy="124" rx="6" ry="3.5" fill="#c7baa8"/>` +
+        `</g>` +
+        `<g stroke="${OUT}" stroke-width="1.2">` +
+        `<path d="M40 108c0-4 6-6 13-5 6 1 11 3 11 6s-5 5-12 5c-7 0-12-2-12-6Zm12-1 8-2" fill="#5ec446"/>` +
+        `<circle cx="48" cy="103" r="3.2" fill="#ff9ebc"/>` +
+        `<path d="M192 104c0-3.5 5-5 11-4.5 5 .5 9 2.5 9 5s-4 4.5-10 4.5-10-2-10-5Z" fill="#5ec446"/>` +
+        `</g>` +
         `<path d="M132 42v54" stroke="#3b2c20" stroke-width="1.5"/>` +
-        `<path d="M132 42 222 28" stroke="#8a5a35" stroke-width="4.5" stroke-linecap="round"/>` +
-        `<g class="bobber"><circle cx="132" cy="96" r="8.5" fill="#fff" stroke="${OUT}" stroke-width="1.5"/><path d="M123.5 96a8.5 8.5 0 0 1 17 0Z" fill="#e03c2f" stroke="${OUT}" stroke-width="1.2"/></g>` +
-        `<ellipse cx="132" cy="109" rx="22" ry="5" fill="none" stroke="#bfe6ff" stroke-width="2" opacity=".7"/>` +
+        `<path d="M132 42 224 27" stroke="#8a5a35" stroke-width="4.5" stroke-linecap="round"/>` +
+        `<path d="M132 42 224 27" stroke="#c48a58" stroke-width="1.6" stroke-linecap="round"/>` +
+        `<g class="bobber"><circle cx="132" cy="96" r="8.5" fill="#fff" stroke="${OUT}" stroke-width="1.5"/><path d="M123.5 96a8.5 8.5 0 0 1 17 0Z" fill="#ef473a" stroke="${OUT}" stroke-width="1.2"/><circle cx="129.5" cy="92.5" r="2" fill="#fff" opacity=".8"/></g>` +
+        `<ellipse cx="132" cy="109" rx="22" ry="5" fill="none" stroke="#d4f0ff" stroke-width="2" opacity=".75"/>` +
         (isRipe
           ? svgSprite('pond', Math.max(0, POND_DEPTHS.indexOf(depth)), 86, 84, 66, 50, 'crop-sprite') + `<text x="165" y="64" font-size="18" class="sparkle">✨</text>`
           : `<ellipse cx="${fishX}" cy="${fishY}" rx="12" ry="5" fill="#133d63" opacity="${0.25 + 0.35 * g}"/>`) +
+        `<rect class="sky-tint" y="10" width="260" height="132" fill="#0d1736" opacity="0" pointer-events="none"/>` +
         `</svg>`;
     }
 
@@ -483,43 +516,52 @@
       const aSize = g <= 0 ? 0 : (36 + 28 * clamp(g, 0, 1));
       const aY = 114 - aSize * 0.45;
       const glow = isRipe
-        ? `<defs><radialGradient id="${uidG}"><stop offset="0%" stop-color="#ffe46b" stop-opacity=".55"/><stop offset="100%" stop-color="#ffe46b" stop-opacity="0"/></radialGradient></defs><circle cx="102" cy="84" r="48" fill="url(#${uidG})"/>`
+        ? `<radialGradient id="${uidG}gl"><stop offset="0%" stop-color="#ffe46b" stop-opacity=".6"/><stop offset="100%" stop-color="#ffe46b" stop-opacity="0"/></radialGradient>`
         : '';
       const animalBody = isEgg
         ? `<g class="plant-sway" style="transform-origin:88px 110px"><ellipse cx="88" cy="110" rx="22" ry="7" fill="#e0b85c" stroke="${OUT}" stroke-width="1.4"/><ellipse cx="88" cy="96" rx="14" ry="18" fill="#fff9eb" stroke="${OUT}" stroke-width="1.6"/><path d="M78 94l6 4 5-5 6 4" stroke="${OUT}" stroke-width="1.5" fill="none" stroke-linejoin="round"/></g>`
         : (aSize > 0 ? `<g class="plant-sway" style="transform-origin:88px 112px">${svgSprite('animal', idx * 2, 88, aY, aSize, aSize, 'crop-sprite')}</g>` : '');
       return `<svg viewBox="0 10 260 132" preserveAspectRatio="xMidYMax slice" aria-hidden="true">` +
-        backdrop() + glow +
-        `<rect y="90" width="260" height="52" fill="var(--grass2)"/>` +
-        `<path d="M16 90V72M52 90V72M208 90V72M244 90V72M8 77H60M200 77H252" stroke="#a8754c" stroke-width="4.5" stroke-linecap="round"/>` +
-        `<path d="M158 104h78l-9 22h-60Z" fill="#8a5a35" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>` +
-        (feedH > 0.05 ? `<path d="M163 104c10 ${-16 * feedH} 56 ${-16 * feedH} 68 0Z" fill="#f2c44e" stroke="${OUT}" stroke-width="1.3"/>` : '') +
+        qSky(uidG).replace('</defs>', glow + '</defs>') +
+        (isRipe ? `<circle cx="102" cy="84" r="48" fill="url(#${uidG}gl)"/>` : '') +
+        `<rect y="88" width="260" height="54" fill="url(#${uidG}grass)"/>` +
+        `<g fill="#fff" opacity=".8"><circle cx="24" cy="122" r="2.2"/><circle cx="34" cy="128" r="1.8"/><circle cx="136" cy="126" r="2"/></g>` +
+        `<g stroke="${OUT}" stroke-width="1.3" stroke-linecap="round">` +
+        `<rect x="6" y="74" width="56" height="5" rx="2" fill="#f7f1e3"/><rect x="14" y="68" width="7" height="23" rx="2" fill="#fff8eb"/><rect x="48" y="68" width="7" height="23" rx="2" fill="#fff8eb"/>` +
+        `<rect x="198" y="74" width="56" height="5" rx="2" fill="#f7f1e3"/><rect x="205" y="68" width="7" height="23" rx="2" fill="#fff8eb"/><rect x="239" y="68" width="7" height="23" rx="2" fill="#fff8eb"/>` +
+        `</g>` +
+        `<path d="M158 104h78l-9 22h-60Z" fill="#9c673d" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/>` +
+        `<path d="M155 103h84l-3 5h-78Z" fill="#c28756" stroke="${OUT}" stroke-width="1.4" stroke-linejoin="round"/>` +
+        (feedH > 0.05 ? `<path d="M163 103c10 ${-16 * feedH} 56 ${-16 * feedH} 68 0Z" fill="#f7cc54" stroke="${OUT}" stroke-width="1.3"/>` : '') +
         `<ellipse cx="88" cy="113" rx="${14 + 14 * clamp(g, 0, 1)}" ry="6" fill="#0002"/>` +
         animalBody +
         (isRipe ? svgSprite('animal', idx * 2 + 1, 130, 98, 36, 36, 'crop-sprite') + (!compact ? `<text x="142" y="60" font-size="18" class="sparkle">✨</text>` : '') : '') +
-        (isDry && !compact ? `<g class="thirst-bubble"><rect x="172" y="56" width="32" height="24" rx="12" fill="#fff" stroke="${OUT}" stroke-width="1.5"/><text x="188" y="73" text-anchor="middle" font-size="13">🌾</text></g>` : '') +
+        (isDry && !compact ? `<g class="thirst-bubble"><rect x="172" y="54" width="32" height="24" rx="12" fill="#fff" stroke="${OUT}" stroke-width="1.5"/><text x="188" y="71" text-anchor="middle" font-size="13">🌾</text></g>` : '') +
+        `<rect class="sky-tint" y="10" width="260" height="132" fill="#0d1736" opacity="0" pointer-events="none"/>` +
         `</svg>`;
     }
 
-    // 農作物場景
+    // 農作物場景（使用 Nano Banana 生成的 Q 版農田背景）
     const cName = (item && item.name) || '向日葵';
-    const soilDark = wet > 0.5 ? '#5c3b22' : wet > 0.15 ? '#7e5232' : '#b88c60';
-    const soilTop = wet > 0.5 ? '#70492b' : wet > 0.15 ? '#966540' : '#cfa67c';
+    const soilOverlay = wet > 0.5
+      ? `<ellipse cx="130" cy="111" rx="88" ry="15" fill="#2b1708" opacity=".28"/>`
+      : wet <= 0.15
+        ? `<ellipse cx="130" cy="111" rx="88" ry="15" fill="#e8c391" opacity=".26"/>`
+        : '';
     const cracks = isDry
-      ? `<path d="M62 110l12 4 8-5M154 114l14-4 10 5M112 116l10-3" stroke="#7d5634" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
+      ? `<path d="M62 110l12 4 8-5M154 114l14-4 10 5M112 116l10-3" stroke="#6b4426" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
       : '';
     const glow = isRipe
-      ? `<defs><radialGradient id="${uidG}"><stop offset="0%" stop-color="#ffe46b" stop-opacity=".55"/><stop offset="100%" stop-color="#ffe46b" stop-opacity="0"/></radialGradient></defs><circle cx="130" cy="74" r="56" fill="url(#${uidG})"/>`
+      ? `<defs><radialGradient id="${uidG}"><stop offset="0%" stop-color="#ffe46b" stop-opacity=".62"/><stop offset="100%" stop-color="#ffe46b" stop-opacity="0"/></radialGradient></defs><circle cx="130" cy="74" r="56" fill="url(#${uidG})"/>`
       : '';
     const plants = g <= 0
-      ? `<ellipse cx="80" cy="108" rx="9" ry="3.5" fill="${soilDark}" opacity=".55"/><ellipse cx="130" cy="109" rx="11" ry="4" fill="${soilDark}" opacity=".55"/><ellipse cx="180" cy="108" rx="9" ry="3.5" fill="${soilDark}" opacity=".55"/>`
+      ? `<ellipse cx="80" cy="108" rx="9" ry="3.5" fill="#472914" opacity=".55"/><ellipse cx="130" cy="109" rx="11" ry="4" fill="#472914" opacity=".55"/><ellipse cx="180" cy="108" rx="9" ry="3.5" fill="#472914" opacity=".55"/>`
       : drawPlantUnit(74, 108, 0.84, g, idx, cName) + drawPlantUnit(186, 108, 0.84, g, idx, cName) + drawPlantUnit(130, 111, 1.0, g, idx, cName);
 
     return `<svg viewBox="0 10 260 132" preserveAspectRatio="xMidYMax slice" aria-hidden="true">` +
-      backdrop() + glow +
-      `<rect y="92" width="260" height="50" fill="var(--grass2)"/>` +
-      `<ellipse cx="130" cy="112" rx="106" ry="20" fill="${soilDark}" stroke="${OUT}" stroke-width="1.5"/>` +
-      `<ellipse cx="130" cy="108" rx="94" ry="13" fill="${soilTop}"/>${cracks}` +
+      `<image href="assets/bg_field.webp" x="0" y="10" width="260" height="132" preserveAspectRatio="xMidYMid slice"/>` +
+      `<rect class="sky-tint" y="10" width="260" height="132" fill="#0d1736" opacity="0" pointer-events="none"/>` +
+      glow + soilOverlay + cracks +
       `<g class="plant-body${isDry ? ' is-dry' : ''}">${plants}</g>` +
       (isDry && !compact ? `<g class="thirst-bubble"><rect x="192" y="42" width="32" height="24" rx="12" fill="#fff" stroke="${OUT}" stroke-width="1.5"/><text x="208" y="59" text-anchor="middle" font-size="13">💧</text></g>` : '') +
       (isRipe && !compact ? `<g class="sparkle"><text x="48" y="56" font-size="16">✨</text><text x="196" y="52" font-size="18">✨</text></g>` : '') +
@@ -531,23 +573,20 @@
     const sf = resolveIdx({ kind: 'crop', name: '向日葵' });
     const st = resolveIdx({ kind: 'crop', name: '草莓' });
     return `<svg viewBox="0 0 640 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">` +
-      `<rect width="640" height="180" fill="var(--sky2)"/>` +
-      `<path d="M0 118c160-38 300-34 430-10 90-20 155-16 210 0v72H0Z" fill="var(--hill)"/>` +
-      `<rect y="128" width="640" height="52" fill="var(--grass2)"/>` +
-      `<ellipse cx="320" cy="150" rx="260" ry="22" fill="#5c3b22" stroke="${OUT}" stroke-width="1.6"/>` +
-      `<ellipse cx="320" cy="146" rx="242" ry="15" fill="#70492b"/>` +
-      drawPlantUnit(120, 146, 0.9, 0.22, sf, '向日葵') +
-      drawPlantUnit(205, 148, 0.9, 0.45, st, '草莓') +
-      drawPlantUnit(295, 149, 0.95, 0.65, sf, '向日葵') +
-      drawPlantUnit(395, 148, 0.95, 0.92, st, '草莓') +
-      drawPlantUnit(500, 147, 0.95, 1.0, sf, '向日葵') +
+      `<image href="assets/bg_field.webp" x="0" y="0" width="640" height="180" preserveAspectRatio="xMidYMax slice"/>` +
+      `<rect class="sky-tint" width="640" height="180" fill="#0d1736" opacity="0" pointer-events="none"/>` +
+      drawPlantUnit(120, 148, 0.9, 0.22, sf, '向日葵') +
+      drawPlantUnit(205, 150, 0.9, 0.45, st, '草莓') +
+      drawPlantUnit(295, 151, 0.95, 0.65, sf, '向日葵') +
+      drawPlantUnit(395, 150, 0.95, 0.92, st, '草莓') +
+      drawPlantUnit(500, 149, 0.95, 1.0, sf, '向日葵') +
       `<text x="536" y="88" font-size="18" class="sparkle">✨</text>` +
       `</svg>`;
   }
 
   function icon(item) {
     if (!item) return '';
-    if (item.kind === 'bait') return '<span class="sp-ico sp-bait" aria-hidden="true">🎣</span>';
+    if (item.kind === 'bait') return uiIcon('fish', 'sp-ico-bait');
     const k = item.kind === 'animal' ? 'animal' : item.kind === 'fish' ? 'fish' : item.kind === 'dish' ? 'dish' : 'crop';
     const s = SHEETS[k];
     const idx = k === 'animal' ? resolveIdx(item) * 2 : resolveIdx(item);
@@ -555,7 +594,7 @@
     return `<span class="sp-ico sp-${k}" style="--c:${col};--r:${row}" aria-hidden="true"></span>`;
   }
 
-  const api = { stageOf, scene, emptyScene, icon, CROP_STAGES, ANIMAL_STAGES, BAIT_STAGES };
+  const api = { stageOf, scene, emptyScene, icon, uiIcon, CROP_STAGES, ANIMAL_STAGES, BAIT_STAGES };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.FarmArt = api;
 })(typeof self !== 'undefined' ? self : this);

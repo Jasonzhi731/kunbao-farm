@@ -15,70 +15,12 @@
 <body>
 
 <header class="scene">
-  <svg class="land" viewBox="0 0 1440 320" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
-      <linearGradient id="g-hill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--hill)"/><stop offset="1" stop-color="var(--hill2)"/></linearGradient>
-      <linearGradient id="g-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--grass)"/><stop offset="1" stop-color="var(--grass2)"/></linearGradient>
-    </defs>
-    <rect width="1440" height="320" fill="url(#g-sky)"/>
-    <g class="stars" fill="#fff">
-      <circle cx="160" cy="48" r="2"/><circle cx="290" cy="86" r="1.5"/><circle cx="460" cy="42" r="2.2"/><circle cx="620" cy="70" r="1.6"/>
-      <circle cx="810" cy="38" r="2"/><circle cx="940" cy="64" r="1.4"/><circle cx="1090" cy="44" r="2.1"/><circle cx="1230" cy="82" r="1.6"/><circle cx="1320" cy="36" r="1.8"/>
-    </g>
-    <g class="sun">
-      <circle cx="1386" cy="54" r="46" fill="var(--sun)" opacity=".22"/>
-      <circle cx="1386" cy="54" r="28" fill="var(--sun)"/>
-    </g>
-    <g class="moon">
-      <circle cx="1386" cy="54" r="22" fill="#fff3b8"/>
-      <circle cx="1396" cy="48" r="19" fill="var(--sky)"/>
-    </g>
-    <g class="clouds" fill="var(--cloud)">
-      <path d="M715 96c2-20 30-26 42-11 10-16 40-13 44 7 17-3 25 18 9 24h-96c-16-3-14-20 1-20Z"/>
-      <path d="M985 74c2-15 23-20 32-8 8-12 30-10 33 5 13-2 19 14 7 18h-73c-12-2-11-15 1-15Z"/>
-      <path d="M470 72c2-14 21-18 29-7 7-11 27-9 30 5 12-2 17 12 6 16h-66c-11-2-10-14 1-14Z" opacity=".75"/>
-    </g>
-    <path d="M520 252c140-96 270-108 400-54 130-68 280-72 520 16v106H520Z" fill="var(--far)"/>
-    <path d="M0 266c220-54 470-70 760-22 250-50 470-46 680 2v74H0Z" fill="url(#g-hill)"/>
-    <!-- 穀倉與風車 -->
-    <g transform="translate(0 16)">
-      <!-- 小風車 -->
-      <path d="M1066 214l10-64h14l10 64Z" fill="#e8dfd3" stroke="#5b3a2a" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M1073 150l10-12 10 12Z" fill="#c8362a" stroke="#5b3a2a" stroke-width="2.5" stroke-linejoin="round"/>
-      <g class="windmill-blades" style="transform-origin:1083px 148px">
-        <path d="M1083 148l-6-32h12Z M1083 148l32-6v12Z M1083 148l6 32h-12Z M1083 148l-32 6v-12Z" fill="#fff7ea" stroke="#5b3a2a" stroke-width="2" stroke-linejoin="round"/>
-        <circle cx="1083" cy="148" r="4.5" fill="#cf2e20" stroke="#5b3a2a" stroke-width="2"/>
-      </g>
-      <!-- 紅穀倉 -->
-      <path d="M1128 212v-62l46-34 46 34v62Z" fill="#d94436" stroke="#5b3a2a" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M1174 116l46 34v62h-46Z" fill="#b83227"/>
-      <path d="M1120 153l54-41 54 41-6 8-48-37-48 37Z" fill="var(--roof)" stroke="#3d261a" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M1158 212v-36h32v36Z" fill="#7d1f18"/>
-      <path d="M1158 176l32 36m0-36-32 36" stroke="#f7e3d4" stroke-width="2.8"/>
-      <path d="M1158 176h32v36h-32Z" fill="none" stroke="#f7e3d4" stroke-width="2.8"/>
-      <circle class="barn-glow" cx="1174" cy="150" r="9" fill="#ffe28a" stroke="#5b3a2a" stroke-width="2"/>
-      <!-- 筒倉 -->
-      <path d="M1234 212v-82c0-22 34-22 34 0v82Z" fill="var(--silo)" stroke="#5b3a2a" stroke-width="2.2"/>
-      <path d="M1251 212v-98c11 0 17 6 17 16v82Z" fill="var(--silo2)"/>
-    </g>
-    <!-- 木柵欄 -->
-    <g stroke="#fff8ec" stroke-width="3.5" stroke-linecap="round" opacity=".88">
-      <path d="M840 248h180M840 258h180M860 238v28M900 238v28M940 238v28M980 238v28M1015 238v28"/>
-    </g>
-    <path d="M0 282c300-44 620-60 980-56 190 2 330 8 460 20v74H0Z" fill="url(#g-grass)"/>
-    <g stroke="var(--soil)" stroke-linecap="round" fill="none">
-      <path d="M850 320c60-34 120-58 190-78" stroke-width="16"/>
-      <path d="M960 320c50-34 96-58 150-80" stroke-width="16"/>
-      <path d="M1070 320c40-34 74-58 116-80" stroke-width="16"/>
-      <path d="M1184 320c24-32 46-54 74-76" stroke-width="16"/>
-      <path d="M1298 320c10-30 20-50 34-72" stroke-width="15"/>
-    </g>
-    <g id="sprouts"></g>
-    <g class="fireflies" fill="#ffe878">
-      <circle cx="880" cy="210" r="2.6"/><circle cx="960" cy="196" r="2.2"/><circle cx="1040" cy="222" r="2.8"/><circle cx="1290" cy="204" r="2.4"/>
-    </g>
-  </svg>
+  <div class="hero-art" aria-hidden="true">
+    <img class="hero-img hero-day" src="assets/hero_day.webp" alt="">
+    <img class="hero-img hero-night" src="assets/hero_night.webp" alt="">
+    <div class="hero-tint"></div>
+    <div class="hero-scrim"></div>
+  </div>
   <div class="wrap top">
     <div class="top-bar">
       <div class="brand">
@@ -109,9 +51,9 @@
     <div class="wrap board">
       <form id="planner" class="sign" autocomplete="off"></form>
       <div class="field">
-        <div class="field-head"><h2>我的田地</h2><div class="acts">
+        <div class="field-head"><h2><span class="ui-ico ui-ico-hd" style="--c:0;--r:0" aria-hidden="true"></span>我的田地</h2><div class="acts">
           <button type="button" id="alarm" aria-pressed="false"></button>
-          <button type="button" id="ics">匯出到行事曆</button>
+          <button type="button" id="ics"><span class="ui-ico ui-ico-sm" style="--c:0;--r:3" aria-hidden="true"></span>匯出到行事曆</button>
           <button type="button" id="copy">複製時刻表</button></div></div>
         <div id="plots"></div>
       </div>
