@@ -130,13 +130,21 @@ const phaseOf = (t, p, now) => t.wait ? (now < t.at ? 'wait' : 'plant') : T.phas
 const SAY = {
   wait: (t, p) => `<b>${clock(t.at)}</b> ${t.kind === 'crop' ? '種下並澆水' : '放養並餵食'}`,
   plant: t => t.kind === 'crop' ? '種下並澆第一次水，再按下面的按鈕' : '放養並餵第一次，再按下面的按鈕',
-  ok: (t, p) => p.waters.length ? `<b>${clock(p.waters[0].at)}</b> 要${WORD[t.kind]}，最晚 <b>${clock(p.waters[0].latest)}</b>` : p.final ? `<b>${clock(p.final.at)}</b> 再${WORD[t.kind]}一次就能收成${p.final.optional ? `，不做則 <b>${clock(p.natural)}</b> 成熟` : ''}` : t.kind === 'bait' ? `<b>${clock(p.fast)}</b> 收魚` : `不用再${WORD[t.kind]}，<b>${clock(p.fast)}</b> 成熟`,
+  ok: (t, p) => p.waters.length ? `<b>${clock(p.waters[0].at)}</b> 要${WORD[t.kind]}，最晚 <b>${clock(p.waters[0].latest)}</b>` : p.final ? `<b>${clock(p.final.at)}</b> 再${WORD[t.kind]}一次就能收成${p.final.optional ? `，不做則 <b>${clock(p.natural)}</b> 成熟` : ''}` : t.kind === 'bait' ? '時間到就能收魚' : `不用再${WORD[t.kind]}，等成熟就好`,
   water: (t, p) => `現在${WORD[t.kind]}，最晚 <b>${clock(p.waters[0].latest)}</b>`,
   final: t => `現在${WORD[t.kind]}就能馬上收成`,
   dry: t => `${t.kind === 'crop' ? '已經乾枯' : '已經斷糧'}，${WORD[t.kind]}後請用「校正」填入畫面上的時間`,
   ripe: t => t.kind === 'bait' ? '可以收魚了' : '成熟了，快去收成',
 };
 const nextAt = (t, p, ph) => ph === 'wait' ? t.at : ph === 'water' ? p.waters[0].latest : ph === 'ok' ? (p.waters[0] || p.final || { at: p.fast }).at : null;
+// 可採收時間：已經該澆水（或乾枯、該種下）時，以「現在就去做」重新推算
+function harvest(t, p, ph, now) {
+  const name = t.kind === 'bait' ? '可收魚時間' : '可採收時間', w = WORD[t.kind], rows = (l, v, l2, v2) => `<dt>${l}</dt><dd>${v}</dd>` + (l2 ? `<dt>${l2}</dt><dd class="sub">${v2}</dd>` : '');
+  if (ph === 'ripe') return rows(name, clock(t.at + t.r), t.kind === 'bait' ? '已經可收' : '已經成熟', T.duration(now - t.at - t.r));
+  if (ph === 'final') return rows(name, `${w}後馬上收`, p.natural ? `不${w}的話` : '', p.natural && clock(p.natural));
+  const redo = ph === 'plant' ? stateOf(byId[t.item], now) : /water|dry/.test(ph) ? T.water(t, now) : null, q = redo ? planOf(redo) : p;
+  return rows(ph === 'dry' ? `${w}後可採收` : q.waters.length || ph === 'water' ? '最快可採收' : name, (ph === 'dry' ? '約 ' : '') + clock(q.fast), nextAt(t, p, ph) === q.fast ? '' : '還要', T.duration(q.fast - now));
+}
 let editing = null;
 function face(t, now) {
   const p = planOf(t), ph = phaseOf(t, p, now), v = T.live(t, now), base = t.kind === 'bait' ? t.cyc * MIN : T.spec(t.cyc).cyc;
@@ -150,6 +158,7 @@ function card(t) {
   return `<article class="plot ${f.ph}" data-id="${t.id}" data-ph="${f.ph}" data-g="${Math.floor(f.grow * 12)}-${Math.floor(f.wet * 6)}">${art(t.kind, f.grow, f.wet)}<div class="in">
     <h3>${esc(x.name)}<small>${esc(t.label || cyc(t.cyc))}</small></h3>` + (edit ? `<div class="two">${hm('r', f.v.r, '多久後成熟')}${hm('w', f.v.w, t.kind === 'crop' ? '水分維持' : '飼料維持')}</div><div id="e-err"></div><div class="btns"><button class="go" data-do="fix">套用</button><button data-do="cancel">取消</button></div>`
     : `<div class="big" data-cd>${f.cd}</div><p class="say">${SAY[f.ph](t, f.p)}</p>
+    <dl class="harvest">${harvest(t, f.p, f.ph, now)}</dl>
     <div class="meter"><span>成長</span><i style="--v:${f.grow * 100};--c:#4f9a34" data-mg></i>${t.plain ? '' : `<span>${t.kind === 'crop' ? '水分' : '飼料'}</span><i style="--v:${f.wet * 100};--c:${t.kind === 'crop' ? 'var(--waterbg)' : '#e8a800'}" data-mw></i>`}</div>
     <div class="btns">${/wait|plant/.test(f.ph) ? `<button class="go wide" data-do="plant">${t.kind === 'crop' ? '已經種下' : '已經放養'}</button>` : f.ph === 'ripe' ? `<button class="go wide" data-do="again">${{ crop: '收成，再種一次', animal: '收成，再養一次', bait: '收魚，再放一次' }[t.kind]}</button>` : t.plain ? '' : `<button class="${/ok/.test(f.ph) ? '' : 'wet '}wide" data-do="water" data-ready="${ready}"${now < ready ? ' disabled' : ''}>${now < ready ? `水壺 ${clock(ready)} 出水` : f.ph === 'final' ? `${w}並收成` : `${w}了`}</button>`}
       ${/wait|plant|ripe/.test(f.ph) || t.plain ? '' : '<button data-do="edit">校正</button>'}<button data-do="drop"${/wait|plant|ripe/.test(f.ph) || t.plain ? ' class="wide"' : ''}>${f.ph === 'ripe' ? (t.kind === 'bait' ? '收魚，移除' : '收成，移除') : '移除'}</button></div>`) + `</div></article>`;
@@ -167,19 +176,19 @@ function badge() {
   document.title = (n ? `(${n}) ` : '') + '睏寶農場速查';
 }
 function tick() {
-  const now = Date.now(); let redraw = false;
+  const now = Date.now(), today = new Date(now).getDate(); let redraw = today !== tick.day; tick.day = today; // 跨日要重畫，「明天」才會變成今天
   for (const el of document.querySelectorAll('.plot')) {
     const t = S.timers.find(t => t.id === el.dataset.id); if (!t || editing === t.id) continue;
     const f = face(t, now), b = el.querySelector('[data-ready]');
     if (f.ph !== el.dataset.ph || (b && b.disabled && now >= +b.dataset.ready)) { redraw = true; continue; }
     if (`${Math.floor(f.grow * 12)}-${Math.floor(f.wet * 6)}` !== el.dataset.g) { el.dataset.g = `${Math.floor(f.grow * 12)}-${Math.floor(f.wet * 6)}`; el.querySelector('svg').outerHTML = art(t.kind, f.grow, f.wet); }
-    el.querySelector('[data-cd]').textContent = f.cd; el.querySelector('[data-mg]').style.setProperty('--v', f.grow * 100); const mw = el.querySelector('[data-mw]'); if (mw) mw.style.setProperty('--v', f.wet * 100);
+    el.querySelector('[data-cd]').textContent = f.cd; const hv = el.querySelector('.harvest'), h = harvest(t, f.p, f.ph, now); if (hv.innerHTML !== h) hv.innerHTML = h; el.querySelector('[data-mg]').style.setProperty('--v', f.grow * 100); const mw = el.querySelector('[data-mw]'); if (mw) mw.style.setProperty('--v', f.wet * 100);
   }
   if (redraw && !editing) drawPlots();
   alarms(now);
   if (now - tick.last > 20e3) { tick.last = now; if (!id('v-timer').hidden) drawPreview(); badge(); }
 }
-tick.last = Date.now();
+tick.last = Date.now(); tick.day = new Date().getDate();
 
 // ---------- 提醒 ----------
 const framed = (() => { try { return self !== top; } catch (e) { return true; } })();
