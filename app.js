@@ -173,6 +173,22 @@ function fastest(t, p, ph, now) {
 
 let editing = null, splashPlot = null;
 const openSchedules = new Set();
+const previewStage = new Map();
+
+function stageTrackHtml(kind, liveIdx, pvIdx) {
+  const list = A.stagesOf(kind);
+  return `<div class="stage-track" role="group" aria-label="成長階段（點擊預覽）">` +
+    list.map(s => {
+      const cls = [
+        'st-pip',
+        s.idx < liveIdx ? 'passed' : '',
+        s.idx === liveIdx ? 'live' : '',
+        pvIdx === s.idx ? 'viewing' : ''
+      ].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-do="preview-stage" data-idx="${s.idx}" title="${esc(s.name)}（點擊預覽）" aria-label="${esc(s.name)}預覽" aria-pressed="${pvIdx === s.idx}"><span class="st-dot" aria-hidden="true"></span><span class="st-lbl">${esc(s.name.split('／')[0])}</span></button>`;
+    }).join('') +
+    `</div>`;
+}
 
 function face(t, now) {
   const p = planOf(t), ph = phaseOf(t, p, now), v = T.live(t, now), base = t.kind === 'bait' ? t.cyc * MIN : T.spec(t.cyc).cyc;
@@ -182,17 +198,22 @@ function face(t, now) {
 function card(t) {
   const now = Date.now(), f = face(t, now), x = byId[t.item], w = WORD[t.kind], ready = t.plain ? 0 : T.readyAt(t);
   const edit = editing === t.id, st = A.stageOf(t.kind, f.grow, f.ph), openS = openSchedules.has(t.id);
+  const pv = previewStage.get(t.id);
+  const viewG = pv ? pv.g : f.grow;
+  const viewPh = pv ? (pv.idx === A.stagesOf(t.kind).slice(-1)[0].idx ? 'ripe' : 'ok') : f.ph;
+  const viewSt = pv ? A.stageOf(t.kind, viewG, viewPh) : st;
   const statusText = { water: `該${w}`, dry: '缺水', final: '最後一澆', ripe: '可收成', plant: '待種下' }[f.ph] || '';
   const hm = (k, ms, l) => `<div class="row"><label for="e-${k}h">${l}</label><div class="hm"><input id="e-${k}h" inputmode="numeric" maxlength="2" value="${Math.floor(ms / HOUR)}" aria-label="${l}，小時"><span>時</span><input id="e-${k}m" inputmode="numeric" maxlength="2" value="${Math.floor(ms / MIN) % 60}" aria-label="${l}，分鐘"><span>分</span></div></div>`;
   const urgent = /water|final|dry|plant/.test(f.ph), main = /wait|plant/.test(f.ph) ? `<button class="go wide" data-do="plant">${t.kind === 'crop' ? '已經種下' : '已經放養'}</button>` : f.ph === 'ripe' ? `<button class="go wide" data-do="again">${{ crop: '收成，再種一次', animal: '收成，再養一次', bait: '收魚，再放一次' }[t.kind]}</button>` : t.plain ? '' : `<button class="${/ok/.test(f.ph) ? '' : 'wet '}wide" data-do="water" data-ready="${ready}"${now < ready ? ' disabled' : ''}>${now < ready ? `水壺 ${clock(ready)} 出水` : f.ph === 'final' ? `${w}並收成` : `${w}了`}</button>`;
   const gKey = `${st.idx}-${Math.floor(f.grow * 24)}-${Math.floor(f.wet * 8)}-${f.ph}`;
   const pctG = Math.round(f.grow * 100), pctW = Math.round(f.wet * 100);
-  return `<article class="plot ${f.ph}${splashPlot === t.id ? ' just-watered' : ''}" data-id="${t.id}" data-ph="${f.ph}" data-g="${gKey}">` +
-    `<div class="plot-art">${A.scene(x, f.grow, f.wet, f.ph)}<span class="stage-pill" data-stage>${st.icon} ${st.name}</span>${statusText ? `<span class="status-pill">${statusText}</span>` : ''}</div>` +
-    `<div class="in"><h3>${esc(x.name)}<small>${esc(t.label || cyc(t.cyc))}</small></h3>` +
+  return `<article class="plot ${f.ph}${splashPlot === t.id ? ' just-watered' : ''}${pv ? ' is-preview' : ''}" data-id="${t.id}" data-ph="${f.ph}" data-g="${gKey}">` +
+    `<div class="plot-art">${A.scene(x, viewG, f.wet, viewPh)}<span class="stage-pill" data-stage>${viewSt.icon} ${viewSt.name}</span>${pv ? `<button type="button" class="preview-badge" data-do="preview-reset" title="回到即時進度">預覽中 · 回即時</button>` : (statusText ? `<span class="status-pill">${statusText}</span>` : '')}</div>` +
+    stageTrackHtml(t.kind, st.idx, pv ? pv.idx : null) +
+    `<div class="in"><h3 class="plot-title"><span class="plot-nm">${A.icon(x)}<span>${esc(x.name)}</span></span><small>${esc(t.label || cyc(t.cyc))}</small></h3>` +
     (edit ? `<div class="two">${hm('r', f.v.r, '多久後成熟')}${hm('w', f.v.w, t.kind === 'crop' ? '水分維持' : '飼料維持')}</div><div id="e-err"></div><div class="btns"><button class="go" data-do="fix">套用</button><button data-do="cancel">取消</button></div>`
-      : `<div class="big" data-cd>${f.cd}</div><p class="say">${SAY[f.ph](t, f.p)}</p>${urgent ? main : ''}
-        <div class="meter"><span>成長</span><i style="--v:${pctG};--c:#4f9a34" data-mg></i><b data-pg-txt>${pctG}%</b>${t.plain ? '' : `<span>${t.kind === 'crop' ? '水分' : '飼料'}</span><i style="--v:${pctW};--c:${t.kind === 'crop' ? 'var(--waterbg)' : '#e8a800'}" data-mw></i><b data-pw-txt>${pctW}%</b>`}</div>
+      : `<div class="cd-box"><div class="big" data-cd>${f.cd}</div><p class="say">${SAY[f.ph](t, f.p)}</p></div>${urgent ? main : ''}
+        <div class="meter"><span class="m-lbl">${A.uiIcon('sparkle', 'ui-ico-xs')}成長</span><i style="--v:${pctG};--c:#4fa834" data-mg></i><b data-pg-txt>${pctG}%</b>${t.plain ? '' : `<span class="m-lbl">${A.uiIcon(t.kind === 'crop' ? 'drop' : 'feed', 'ui-ico-xs')}${t.kind === 'crop' ? '水分' : '飼料'}</span><i style="--v:${pctW};--c:${t.kind === 'crop' ? 'var(--waterbg)' : '#e8a800'}" data-mw></i><b data-pw-txt>${pctW}%</b>`}</div>
         <dl class="harvest">${mature(t, f.p, f.ph, now)}${fastest(t, f.p, f.ph, now)}</dl>
         ${t.plain ? '' : `<div class="sched-box"><button type="button" class="sched-toggle" data-do="toggle-sched" aria-expanded="${openS}"><span>完整${w}時刻表</span><span>${openS ? '收起 ▲' : '展開 ▼'}</span></button>
           <ol class="steps"${openS ? '' : ' hidden'}>${schedule(t, f.p, f.ph, now)}</ol></div>`}
@@ -203,7 +224,7 @@ function card(t) {
 function drawPlots() {
   const now = Date.now(), L = S.timers.map(t => { const p = planOf(t), ph = phaseOf(t, p, now); return [({ dry: 1, final: 1, water: 1, plant: 1, ripe: 2 })[ph] ?? 3, nextAt(t, p, ph) || 0, t]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]);
   id('v-timer').classList.toggle('has', !!L.length);
-  id('plots').innerHTML = L.length ? L.map(card).join('') : `<div class="empty">${A.emptyScene()}<h3>還沒有計時中的田地</h3><p>在左邊選好作物按「開始計時」，就能看著它從播種、嫩芽一路長到開花結果！每次澆水回來按一下「澆水了」，就會自動重算下次時刻表。</p></div>`;
+  id('plots').innerHTML = L.length ? L.map(card).join('') : `<div class="empty">${A.emptyScene()}<h3>還沒有計時中的田地</h3><p>在左邊選好作物、動物或魚餌按「開始計時」，就能看著手繪場景一步步長大！還能直接點卡片上的「成長階段條」預覽每個階段的模樣。</p></div>`;
   for (const k of ['ics', 'copy']) id(k).hidden = !L.length || (k === 'ics' && framed);
   badge();
 }
@@ -221,8 +242,15 @@ function tick() {
     const gKey = `${st.idx}-${Math.floor(f.grow * 24)}-${Math.floor(f.wet * 8)}-${f.ph}`;
     if (gKey !== el.dataset.g) {
       el.dataset.g = gKey;
-      el.querySelector('.plot-art > svg').outerHTML = A.scene(x, f.grow, f.wet, f.ph);
-      el.querySelector('[data-stage]').textContent = `${st.icon} ${st.name}`;
+      if (!previewStage.has(t.id)) {
+        el.querySelector('.plot-art > svg').outerHTML = A.scene(x, f.grow, f.wet, f.ph);
+        el.querySelector('[data-stage]').textContent = `${st.icon} ${st.name}`;
+      }
+      const tr = el.querySelector('.stage-track');
+      if (tr) {
+        const pv = previewStage.get(t.id);
+        tr.outerHTML = stageTrackHtml(t.kind, st.idx, pv ? pv.idx : null);
+      }
     }
     el.querySelector('[data-cd]').textContent = f.cd;
     const box = el.querySelector('.harvest'), hHtml = mature(t, f.p, f.ph, now) + fastest(t, f.p, f.ph, now);
@@ -286,6 +314,14 @@ id('plots').addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b) return;
   const cardEl = b.closest('.plot'), t = S.timers.find(t => t.id === cardEl.dataset.id), x = byId[t.item], now = Date.now(), a = b.dataset.do;
   const put = o => { S.timers = S.timers.map(y => y.id === t.id ? { ...y, ...o } : y); };
+  if (a === 'preview-stage') {
+    const idx = +b.dataset.idx, cur = previewStage.get(t.id);
+    if (cur && cur.idx === idx) previewStage.delete(t.id);
+    else previewStage.set(t.id, { idx, g: A.stagePreviewG(t.kind, idx) });
+    drawPlots();
+    return;
+  }
+  if (a === 'preview-reset') { previewStage.delete(t.id); drawPlots(); return; }
   if (a === 'toggle-sched') {
     const isOpen = openSchedules.has(t.id);
     if (isOpen) openSchedules.delete(t.id); else openSchedules.add(t.id);
@@ -307,9 +343,9 @@ id('plots').addEventListener('click', e => {
     setTimeout(() => { if (splashPlot === t.id) { splashPlot = null; document.querySelector(`.plot[data-id="${t.id}"]`)?.classList.remove('just-watered'); } }, 1300);
     return change(q.r <= 0 ? `${x.name}可以收成了` : `已${WORD[t.kind]}：${x.name}`, () => { put({ ...q, log: [...logOf(t), ['water', now]] }); if (q.r <= 0) S.said[t.id] = `${now}|ripe`; });
   }
-  if (a === 'plant') return change(`已種下：${x.name}`, () => put({ ...stateOf(x, now), wait: false, log: null }));
-  if (a === 'again') return change(`重新計時：${x.name}`, () => put({ ...stateOf(x, now), wait: false, log: null }));
-  if (a === 'drop') { openSchedules.delete(t.id); return change(`已移除：${x.name}`, () => { S.timers = S.timers.filter(y => y.id !== t.id); }); }
+  if (a === 'plant') { previewStage.delete(t.id); return change(`已種下：${x.name}`, () => put({ ...stateOf(x, now), wait: false, log: null })); }
+  if (a === 'again') { previewStage.delete(t.id); return change(`重新計時：${x.name}`, () => put({ ...stateOf(x, now), wait: false, log: null })); }
+  if (a === 'drop') { openSchedules.delete(t.id); previewStage.delete(t.id); return change(`已移除：${x.name}`, () => { S.timers = S.timers.filter(y => y.id !== t.id); }); }
 });
 id('alarm').addEventListener('click', () => { S.alarm = !S.alarm; save(); alarmBtn(); if (S.alarm) { beep(); toast('網頁開著時會響鈴提醒'); try { if (window.Notification && Notification.permission === 'default') Promise.resolve(Notification.requestPermission()).catch(() => {}); } catch (e) { /* ignore */ } } });
 
