@@ -1,0 +1,13 @@
+{
+  "name": "睏寶農場速查",
+  "short_name": "睏寶農場",
+  "description": "跑跑卡丁車 RUSH+ 睏寶農場：農作物、動物、魚塘速查與澆水計時器",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fffdf6",
+  "theme_color": "#6f4222",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
